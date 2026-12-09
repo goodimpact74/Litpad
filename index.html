@@ -21,6 +21,15 @@ a{color:inherit}
 .page{display:none;min-height:100vh}
 .page.on{display:block}
 #langBtn{position:fixed;top:10px;right:12px;z-index:50;font-size:13px;padding:5px 10px;background:rgba(18,22,31,.9)}
+#howBtn{position:fixed;top:48px;right:12px;z-index:50;font-size:13px;padding:5px 10px;background:rgba(18,22,31,.9)}
+.ytbtn{display:inline-flex;align-items:center;gap:8px;margin-top:28px;padding:9px 18px;border-radius:999px;border:1px solid var(--line);background:rgba(16,19,27,.92);color:var(--text);text-decoration:none;font-size:15px;transition:border-color .15s,transform .15s}
+.ytbtn:hover{border-color:#ff5a5a;transform:translateY(-2px)}
+.ytbtn .play{color:#ff5a5a}
+#howDlg{width:min(600px,94vw)}
+.howNote{background:#2b1c0e;border:1px solid #6b4520;color:#ffd08a;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.55;margin-bottom:12px}
+.howNote .uni{display:inline-block;background:#3a2611;border:1px solid #6b4520;border-radius:6px;padding:0 6px;margin-right:4px;font-weight:700;letter-spacing:.3px}
+.howList{margin:0 0 10px;padding-left:22px;font-size:14px;line-height:1.75}
+.howList b{color:var(--acc2)}
 .mut{color:var(--mut)}
 .small{font-size:12px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
@@ -136,6 +145,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 </head>
 <body>
 <button id="langBtn" type="button">한국어</button>
+<button id="howBtn" type="button" data-i="howBtn"></button>
 
 <!-- ======================= HOME ======================= -->
 <section id="pg-home" class="page">
@@ -164,15 +174,23 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
         <p data-i="homeShareDesc"></p>
       </a>
     </div>
+    <a class="ytbtn" id="ytLink" target="_blank" rel="noopener"><span class="play">▶</span> <span data-i="youtube"></span></a>
   </div>
 </section>
+
+<!-- 사용법 창 (홈 오른쪽 위 버튼) -->
+<dialog id="howDlg">
+  <h3 style="margin:0 0 12px" data-i="howTitle"></h3>
+  <div id="howBody"></div>
+  <div class="dlgbtns"><button type="button" id="howClose" data-i="close"></button></div>
+</dialog>
 
 <!-- ======================= CREATE ======================= -->
 <section id="pg-create" class="page">
   <header class="bar">
     <a class="back" href="#">← <span data-i="home"></span></a>
     <span class="ttl"><em>LitPad</em> <span data-i="createTitle"></span></span>
-    <label>BPM <input id="bpm" type="number" min="20" max="400" value="120"></label>
+    <label data-it="bpmHelp"><span data-i="speedBpm"></span> <input id="bpm" type="number" min="20" max="400" value="120"></label>
     <button id="btnUndo" type="button" data-it="undo">↶</button>
     <button id="btnRedo" type="button" data-it="redo">↷</button>
     <button id="btnNew" type="button" data-i="newProject"></button>
@@ -260,6 +278,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
       <input id="lenMs" type="number" min="1" max="60000" style="display:none">
       <span id="lenInfo" class="mut small"></span>
       <button id="btnLenAll" type="button" data-i="applyAll"></button>
+      <button id="btnSpeedReset" type="button" data-i="speedReset"></button>
       <span id="frameInfo" class="mut"></span>
     </div>
     <div id="strip"></div>
@@ -371,6 +390,16 @@ const QUICK = [5, 9, 13, 17, 21, 37, 45, 49, 53, 57, 3];
 const I18N = {
  en: {
   tagline: 'Make LEDs. Share LEDs. Light it up.',
+  youtube: 'Visit our YouTube channel', howBtn: '❓ How to use', howTitle: 'How to use',
+  howNote: '<span class="uni">UniPad · Unitor</span> The keyLED code you get here works <b>only in Unitor</b>. Use it when building a UniPad unipack.',
+  howSteps: [
+    '<b>Create</b>: click or drag on the pads to paint. Add frames to make an animation.',
+    '<b>Speed</b>: set how fast it plays with <b>Overall speed (BPM)</b> and <b>This frame speed</b>.',
+    '<b>Target pad</b>: choose chain, row and column on the right. This sets the keyLED file name.',
+    '<b>Download</b>: press <b>Download keyLED file</b> and add it to your unipack\'s keyLED folder in <b>Unitor</b>.',
+    '<b>Share</b>: browse and download LEDs made by others, or upload yours with <b>⬆ Share</b>.'
+  ],
+  howVideo: 'Video guides are on our YouTube channel:',
   homeCreate: 'Create', homeCreateDesc: 'Paint LEDs like a picture. The keyLED code is written for you.',
   homeShare: 'Share', homeShareDesc: 'Browse, preview and download LEDs made by everyone.',
   home: 'Home', createTitle: 'Create', shareTitle: 'Share',
@@ -388,8 +417,10 @@ const I18N = {
   codeTitle: 'keyLED code', codeLines: '{n} lines written for you, nothing to type.', endOff: 'Turn everything off at the end',
   copy: 'Copy code', copied: 'Copied!', download: 'Download keyLED file',
   framesTitle: 'Frames', addFrame: '+ New (N)', dupFrame: 'Duplicate (D)', delFrame: 'Delete', moveL: 'Move frame left', moveR: 'Move frame right',
-  frameLen: 'Frame length', applyAll: 'Apply to all frames', frameInfo: 'Frame {i} / {n} · total {s}s',
-  'len_1/1': '1 bar (4 beats)', 'len_1/2': '1/2 (2 beats)', 'len_1/4': '1/4 (1 beat)', 'len_1/8': '1/8 (½ beat)', 'len_1/16': '1/16', 'len_1/32': '1/32', len_ms: 'Custom (ms)',
+  frameLen: 'This frame speed', applyAll: 'Apply to all frames',
+  speedReset: '↺ Reset speed', confirmSpeedReset: 'Set overall speed back to 120 BPM and every frame to "Fast (1/8)"?',
+  speedBpm: 'Overall speed (BPM)', bpmHelp: 'Higher BPM makes every frame faster (except frames set in ms).', frameInfo: 'Frame {i} / {n} · total {s}s',
+  'len_1/1': 'Very slow (1/1)', 'len_1/2': 'Slow (1/2)', 'len_1/4': 'Normal (1/4)', 'len_1/8': 'Fast (1/8)', 'len_1/16': 'Very fast (1/16)', 'len_1/32': 'Lightning (1/32)', len_ms: 'Custom (ms, bigger = slower)',
   rowcol: 'Row {r} · Col {c}   →   o {r} {c} a {v}', mcName: 'Round button mc {n}   →   o mc {n} a {v}',
   midiNoSupport: 'This browser has no Web MIDI. Open the page in Chrome or Edge.',
   midiAsk: 'Asking for MIDI permission… click "Allow" in the browser.',
@@ -421,6 +452,16 @@ const I18N = {
  },
  ko: {
   tagline: 'LED를 만들고, 나누고, 빛내세요.',
+  youtube: '유튜브 채널 보러 가기', howBtn: '❓ 사용법', howTitle: '사용법',
+  howNote: '<span class="uni">UniPad · Unitor</span> 여기서 받은 keyLED 코드는 <b>유니터(Unitor)에서만</b> 쓸 수 있어요. 유니패드(UniPad) 유니팩을 만들 때 사용해요.',
+  howSteps: [
+    '<b>직접 만들기</b>: 패드를 클릭하거나 드래그해서 칠해요. 프레임을 추가하면 움직이는 LED가 돼요.',
+    '<b>속도</b>: <b>전체 속도(BPM)</b>와 <b>이 프레임 속도</b>로 빠르기를 정해요.',
+    '<b>넣을 패드</b>: 오른쪽 <b>이 LED를 넣을 패드</b>에서 체인·줄·칸을 고르면 keyLED 파일 이름이 정해져요.',
+    '<b>받기</b>: <b>keyLED 파일 받기</b>를 눌러 내려받고, <b>유니터</b>에서 유니팩의 keyLED 폴더에 넣어요.',
+    '<b>함께 공유하기</b>: 다른 사람이 만든 LED를 구경하고 내려받거나, <b>⬆ 공유하기</b>로 내 LED를 올려요.'
+  ],
+  howVideo: '영상으로 된 설명은 유튜브 채널에서 볼 수 있어요:',
   homeCreate: '직접 만들기', homeCreateDesc: '그림 그리듯 칠하면 keyLED 코드는 자동으로 만들어져요.',
   homeShare: '함께 공유하기', homeShareDesc: '다른 사람들이 만든 LED를 보고, 미리 재생하고, 내려받아요.',
   home: '홈', createTitle: '직접 만들기', shareTitle: '함께 공유하기',
@@ -438,8 +479,10 @@ const I18N = {
   codeTitle: 'keyLED 코드', codeLines: '코드 {n}줄을 자동으로 만들었어요. 직접 칠 필요가 없어요.', endOff: '끝나면 모두 끄기',
   copy: '코드 복사', copied: '복사했어요!', download: 'keyLED 파일 받기',
   framesTitle: '프레임', addFrame: '+ 새 프레임 (N)', dupFrame: '복제 (D)', delFrame: '삭제', moveL: '프레임을 왼쪽으로', moveR: '프레임을 오른쪽으로',
-  frameLen: '프레임 길이', applyAll: '모든 프레임에 적용', frameInfo: '프레임 {i} / {n} · 전체 {s}초',
-  'len_1/1': '1마디 (4박)', 'len_1/2': '1/2 (2박)', 'len_1/4': '1/4 (1박)', 'len_1/8': '1/8 (반 박)', 'len_1/16': '1/16', 'len_1/32': '1/32', len_ms: '직접 입력 (ms)',
+  frameLen: '이 프레임 속도', applyAll: '모든 프레임에 적용',
+  speedReset: '↺ 속도 초기화', confirmSpeedReset: '전체 속도를 120 BPM으로, 모든 프레임 속도를 "빠르게 (1/8)"로 되돌릴까요?',
+  speedBpm: '전체 속도 (BPM)', bpmHelp: 'BPM이 클수록 모든 프레임이 함께 빨라져요. (직접 입력(ms)한 프레임은 그대로예요)', frameInfo: '프레임 {i} / {n} · 전체 {s}초',
+  'len_1/1': '아주 느리게 (1/1)', 'len_1/2': '느리게 (1/2)', 'len_1/4': '보통 (1/4)', 'len_1/8': '빠르게 (1/8)', 'len_1/16': '아주 빠르게 (1/16)', 'len_1/32': '번개처럼 (1/32)', len_ms: '직접 입력 (ms, 클수록 느림)',
   rowcol: '{r}줄 · {c}칸   →   o {r} {c} a {v}', mcName: '둥근 버튼 mc {n}   →   o mc {n} a {v}',
   midiNoSupport: '이 브라우저는 Web MIDI를 지원하지 않아요. 크롬이나 엣지로 열어 주세요.',
   midiAsk: 'MIDI 권한을 요청하는 중이에요. 브라우저 위쪽 창에서 "허용"을 눌러 주세요.',
@@ -491,6 +534,18 @@ function applyLang(){
 }
 $('langBtn').onclick = () => { LANG = LANG === 'ko' ? 'en' : 'ko'; localStorage.setItem('litpad.lang', LANG); applyLang(); };
 
+/* ================= 유튜브 링크 · 사용법 창 ================= */
+const YOUTUBE_URL = 'https://www.youtube.com/@launchpad-f3z';
+$('ytLink').href = YOUTUBE_URL;
+function renderHow(){
+  const body = $('howBody');
+  body.innerHTML = '<div class="howNote">' + t('howNote') + '</div>'
+    + '<ol class="howList">' + t('howSteps').map(s => '<li>' + s + '</li>').join('') + '</ol>'
+    + '<p class="mut small" style="margin:0">' + t('howVideo') + ' <a href="' + YOUTUBE_URL + '" target="_blank" rel="noopener">YouTube ↗</a></p>';
+}
+$('howBtn').onclick = () => { renderHow(); if(!$('howDlg').open) $('howDlg').showModal(); };
+$('howClose').onclick = () => $('howDlg').close();
+
 /* ================= Router ================= */
 let PAGE = 'home';
 function route(){
@@ -501,6 +556,7 @@ function route(){
   PAGE = (ledId || adminRoute) ? 'share' : (h === 'create' || h === 'share') ? h : 'home';
   if(adminRoute) openAdminLogin();
   for(const p of document.querySelectorAll('.page')) p.classList.toggle('on', p.id === 'pg-' + PAGE);
+  $('howBtn').style.display = PAGE === 'home' ? '' : 'none';     // 사용법 버튼은 홈(메인 메뉴)에서만
   if(PAGE !== 'create' && U.playing) stopPlay();
   if(PAGE === 'share'){
     startShareAnim();
@@ -598,7 +654,7 @@ function restore(s){ const o = JSON.parse(s); P.frames = o.frames; P.cur = Math.
 function undo(){ if(U.playing) stopPlay(); if(!H.undo.length) return; H.redo.push(snap()); restore(H.undo.pop()); }
 function redo(){ if(U.playing) stopPlay(); if(!H.redo.length) return; H.undo.push(snap()); restore(H.redo.pop()); }
 
-function changed(){ renderPad(); renderTimeline(); updateCode(); updateLenUi(); saveSoon(); }
+function changed(){ retime(); renderPad(); renderTimeline(); updateCode(); updateLenUi(); saveSoon(); }
 
 /* ---------- 가상 런치패드 ---------- */
 const POS = new Map();     // key -> [r, c] (10x10 화면 위치)
@@ -886,7 +942,7 @@ function renderTimeline(){
     b.type = 'button'; b.className = 'thumb';
     const cv = document.createElement('canvas'); cv.width = cv.height = 60;
     drawCells(cv, f.cells, true);
-    const lab = document.createElement('span'); lab.textContent = i + 1;
+    const lab = document.createElement('span'); lab.textContent = (i + 1) + ' · ' + (typeof f.len === 'number' ? f.len + 'ms' : f.len);
     b.append(cv, lab);
     b.onclick = () => selectFrame(i);
     strip.appendChild(b);
@@ -935,19 +991,37 @@ $('lenMs').onchange = e => {
   beginEdit(); cur().len = Math.min(60000, v); changed();
 };
 $('btnLenAll').onclick = () => { beginEdit(); const l = cur().len; for(const f of P.frames) f.len = l; changed(); };
+$('btnSpeedReset').onclick = () => {
+  if(!confirm(t('confirmSpeedReset'))) return;
+  beginEdit();
+  for(const f of P.frames) f.len = '1/8';
+  P.bpm = 120; $('bpm').value = 120;
+  changed();
+};
 $('bpm').onchange = e => {
   const v = Math.round(+e.target.value);
   P.bpm = (v >= 20 && v <= 400) ? v : P.bpm;
   e.target.value = P.bpm;
-  updateLenUi(); updateCode(); renderFrameInfo(); saveSoon();
+  retime(); updateLenUi(); updateCode(); renderFrameInfo(); saveSoon();
 };
 
 /* ---------- 재생 ---------- */
 function updatePlayBtn(){ $('btnPlay').textContent = U.playing ? t('stop') : t('play'); }
-function startPlay(){
-  U.times = [0];
+function calcTimes(){
+  const times = [0];
   let acc = 0;
-  for(const f of P.frames){ acc += frameMs(f); U.times.push(acc); }
+  for(const f of P.frames){ acc += frameMs(f); times.push(acc); }
+  return times;
+}
+// 재생 중에 프레임 길이나 BPM이 바뀌면 바로 새 속도로 이어서 재생
+function retime(){
+  if(!U.playing) return;
+  const i = Math.max(0, Math.min(U.playIdx, P.frames.length - 1));
+  U.times = calcTimes();
+  U.t0 = performance.now() - U.times[i];
+}
+function startPlay(){
+  U.times = calcTimes();
   U.playing = true; U.playIdx = -1; U.t0 = performance.now();
   updatePlayBtn();
   U.raf = requestAnimationFrame(playStep);
@@ -1526,7 +1600,9 @@ function renderNotice(){
   const n = $('shNotice');
   if(SB) n.textContent = t('liveNote'); else n.innerHTML = t('sampleNote');
 }
-function renderSamples(show){
+// 샘플 LED는 올라온 LED 아래에 항상 보여줌 ('내 LED'만 볼 때는 숨김)
+// noneYet: 서버에 아직 아무 LED도 없을 때 → 제목을 "첫 번째로 올려 보세요"로
+function renderSamples(show, noneYet){
   const sec = $('sampleSec'), grid = $('sampleCards');
   grid.innerHTML = '';
   if(!show){ sec.style.display = 'none'; return 0; }
@@ -1538,7 +1614,7 @@ function renderSamples(show){
     return hay.includes(q);
   });
   sec.style.display = list.length ? '' : 'none';
-  $('sampleTitle').textContent = SB ? t('firstUpload') : t('samplesTitle');
+  $('sampleTitle').textContent = noneYet ? t('firstUpload') : t('samplesTitle');
   for(const s of list) grid.appendChild(makeCard(fromSample(s)));
   return list.length;
 }
@@ -1585,8 +1661,10 @@ async function loadShare(reset){
   $('moreBtn').style.display = SH.done ? 'none' : '';
   const empty = SH.page === 1 && !rows.length;
   const filtered = SH.tag !== 'all' || !!s || SH.mine;
-  $('emptyMsg').style.display = (empty && filtered) ? '' : 'none';
-  renderSamples(empty && !filtered);          // 아직 아무도 안 올렸을 때는 샘플을 보여줌
+  if(reset){                                  // '더 보기'로 이어 불러올 때는 샘플을 다시 그리지 않음
+    const n = renderSamples(!SH.mine, empty && !filtered);
+    $('emptyMsg').style.display = (empty && filtered && !n) ? '' : 'none';
+  }
 }
 
 function makeCard(it, big){
