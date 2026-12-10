@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LitPad</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0a0c11;--panel:#12161f;--panel2:#181d28;--line:#252c3b;--text:#e9edf5;--mut:#8b94a8;--acc:#ff4fd8;--acc2:#4fd1ff;--good:#3ddc84;--warn:#ffb648;--bad:#ff6b6b;--cell:clamp(24px,3.7vw,46px)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+button:hover{border-color:#3d4860}
+button.on{background:linear-gradient(135deg,#3a1d55,#1d3a55);border-color:var(--acc)}
+button.primary{background:linear-gradient(135deg,var(--acc),#8a4dff);border:none;color:#fff;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=number],input[type=text],input[type=search]{background:#0d1017;border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+input[type=number]{width:70px}
+a{color:inherit}
+.page{display:none;min-height:100vh}
+.page.on{display:block}
+#langBtn{position:fixed;top:10px;right:12px;z-index:50;font-size:13px;padding:5px 10px;background:rgba(18,22,31,.9)}
+#howBtn{position:fixed;top:48px;right:12px;z-index:50;font-size:13px;padding:5px 10px;background:rgba(18,22,31,.9)}
+.ytbtn{display:inline-flex;align-items:center;gap:8px;margin-top:28px;padding:9px 18px;border-radius:999px;border:1px solid var(--line);background:rgba(16,19,27,.92);color:var(--text);text-decoration:none;font-size:15px;transition:border-color .15s,transform .15s}
+.ytbtn:hover{border-color:#ff5a5a;transform:translateY(-2px)}
+.ytbtn .play{color:#ff5a5a}
+#howDlg{width:min(600px,94vw)}
+.howNote{background:#2b1c0e;border:1px solid #6b4520;color:#ffd08a;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.55;margin-bottom:12px}
+.howNote .uni{display:inline-block;background:#3a2611;border:1px solid #6b4520;border-radius:6px;padding:0 6px;margin-right:4px;font-weight:700;letter-spacing:.3px}
+.howList{margin:0 0 10px;padding-left:22px;font-size:14px;line-height:1.75}
+.howList b{color:var(--acc2)}
+.mut{color:var(--mut)}
+.small{font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.ok{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+
+/* ---------- Home ---------- */
+#pg-home{position:relative;overflow:hidden}
+#homeBg{position:absolute;inset:0;display:grid;gap:10px;padding:10px;opacity:.5;pointer-events:none}
+#homeBg i{border-radius:9px;background:#131722;transition:background .9s,box-shadow .9s}
+.hero{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 16px;text-align:center}
+.logo{font-size:clamp(56px,11vw,120px);margin:0;letter-spacing:-2px;font-weight:800}
+.logo span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(255,79,216,.45))}
+.tagline{font-size:clamp(16px,2.4vw,22px);color:var(--mut);margin:6px 0 42px}
+.bigbtns{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
+.bigbtn{display:block;width:min(300px,86vw);padding:30px 24px;border-radius:20px;text-decoration:none;background:rgba(16,19,27,.92);border:1px solid var(--line);transition:transform .15s,border-color .15s,box-shadow .15s}
+.bigbtn:hover{transform:translateY(-4px);border-color:var(--acc);box-shadow:0 10px 40px rgba(255,79,216,.25)}
+.bigbtn.share:hover{border-color:var(--acc2);box-shadow:0 10px 40px rgba(79,209,255,.25)}
+.bigbtn svg{width:68px;height:68px}
+.bigbtn h2{margin:14px 0 6px;font-size:26px}
+.bigbtn p{margin:0;color:var(--mut);font-size:15px;line-height:1.5}
+
+/* ---------- Top bar ---------- */
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 130px 10px 14px;border-bottom:1px solid var(--line);background:#0d1017;position:sticky;top:0;z-index:20}
+.bar .back{text-decoration:none;padding:6px 10px;border:1px solid var(--line);border-radius:8px;white-space:nowrap}
+.bar .ttl{font-size:18px;margin-right:auto;white-space:nowrap}
+.bar .ttl em{font-style:normal;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.bar label{display:flex;align-items:center;gap:6px;font-size:14px}
+#midiStatus{font-size:13px;max-width:360px}
+
+/* ---------- Create ---------- */
+.cwrap{display:grid;grid-template-columns:170px auto minmax(300px,1fr);gap:12px;padding:12px;align-items:start}
+@media (max-width:1150px){.cwrap{grid-template-columns:1fr}.tools{display:flex;flex-wrap:wrap;gap:6px}.tools h4{width:100%}}
+.tools h4,.right h4{margin:4px 0 8px;font-size:13px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.tools .tbtn{display:block;width:100%;text-align:left;margin-bottom:5px}
+@media (max-width:1150px){.tools .tbtn{width:auto;margin:0}}
+.tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}
+.tgrid button{padding:6px 0}
+.tools label{display:flex;gap:6px;align-items:flex-start;font-size:13px;margin-top:6px}
+.center{display:flex;flex-direction:column;align-items:center;gap:10px}
+#lp{display:grid;grid-template-columns:repeat(10,var(--cell));gap:5px;padding:14px;background:#06070b;border-radius:18px;border:1px solid var(--line);user-select:none;touch-action:none;box-shadow:0 0 50px rgba(0,0,0,.6) inset}
+#lp .pad{width:var(--cell);height:var(--cell);border-radius:6px;background:#1b202b;cursor:crosshair;transition:background .05s}
+#lp .pad.mc{border-radius:50%;transform:scale(.72)}
+#lp .pad.blank{visibility:hidden}
+#lp[data-cur=picker] .pad{cursor:copy}
+#hoverInfo{min-height:20px;font-size:13px}
+.playrow{display:flex;gap:10px;align-items:center}
+#btnPlay{min-width:120px}
+.hint{font-size:12px;color:var(--mut);text-align:center;max-width:560px;line-height:1.5;margin:0}
+.right{display:flex;flex-direction:column;gap:12px}
+.curcol{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#curSw{width:42px;height:42px;border-radius:10px;border:2px solid #fff3}
+.swrow{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.sw{width:22px;height:22px;border-radius:5px;border:1px solid #0006;cursor:pointer;padding:0}
+.sw.sel{outline:2px solid #fff;outline-offset:1px}
+#palette{display:grid;grid-template-columns:repeat(16,1fr);gap:3px}
+#palette .sw{width:100%;height:auto;aspect-ratio:1}
+#palette .sw.zero{background:repeating-linear-gradient(45deg,#222 0 3px,#111 3px 6px)}
+.tgt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.tgt select{padding:4px}
+#fileName{font-family:Consolas,monospace;background:#0d1017;border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+#code{width:100%;height:190px;background:#07080c;border:1px solid var(--line);border-radius:8px;padding:8px;font-family:Consolas,monospace;font-size:13px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.timeline{margin:0 12px 16px}
+.tlbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+#frameInfo{margin-left:auto;font-size:13px}
+#strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;position:relative}
+.thumb{flex:0 0 auto;padding:4px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mut)}
+.thumb canvas{width:56px;height:56px;border-radius:6px;display:block}
+.thumb.cur{border-color:var(--acc);color:var(--text);box-shadow:0 0 0 1px var(--acc)}
+.thumb.play{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2)}
+
+/* ---------- Share ---------- */
+.swrap{padding:14px;max-width:1200px;margin:0 auto}
+.notice{background:linear-gradient(135deg,#2a1640,#132a40);border:1px solid #3c2f5c;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.55;margin-bottom:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border-radius:999px;padding:4px 12px;font-size:13px}
+.cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.secTitle{margin:26px 0 12px;font-size:15px;color:var(--mut)}
+#moreBtn{display:block;margin:18px auto}
+.auth{display:flex;align-items:center;gap:8px;font-size:13px;flex-wrap:wrap}
+.links{display:flex;gap:12px;font-size:12px;align-items:center}
+.links a,.links button{background:none;border:none;padding:0;color:var(--mut);text-decoration:underline;font-size:12px;cursor:pointer}
+.remix{font-size:12px;color:var(--acc2);text-decoration:none}
+.desc{margin:4px 0;font-size:14px;line-height:1.55;white-space:pre-wrap;color:#c9d1e2}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(520px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+#detailDlg .card{border:none;background:none}
+#detailDlg canvas{border-radius:12px}
+.form{display:flex;flex-direction:column;gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.badge{display:inline-block;background:linear-gradient(135deg,var(--acc),#8a4dff);color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;margin-left:6px;vertical-align:1px}
+.tag.hid{background:#4a2a12;color:var(--warn)}
+#repBody{max-height:60vh;overflow:auto}
+.repRow{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:4px}
+.form input[type=password],.form input[type=text],.form textarea{width:100%;background:#0d1017;border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.form textarea{height:80px;resize:vertical}
+.form label.chk{flex-direction:row;align-items:flex-start;gap:8px;color:var(--text)}
+.dlgbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+#upMsg{font-size:13px;min-height:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.card canvas{width:100%;aspect-ratio:1;display:block;background:#06070b}
+.cbody{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
+.cbody b{font-size:16px}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+.tag{font-size:11px;background:#1d2433;border-radius:999px;padding:2px 8px;color:#b9c3d8}
+.cbtns{display:flex;gap:6px;margin-top:4px}
+.cbtns{flex-wrap:wrap}
+.cbtns > button{flex:1}
+.cbtns .open{flex:1 1 100%;order:-1}
+.like.liked{color:var(--acc);border-color:var(--acc)}
+#emptyMsg{color:var(--mut);padding:30px;text-align:center}
+</style>
+</head>
+<body>
+<button id="langBtn" type="button">한국어</button>
+<button id="howBtn" type="button" data-i="howBtn"></button>
+
+<!-- ======================= HOME ======================= -->
+<section id="pg-home" class="page">
+  <div id="homeBg"></div>
+  <div class="hero">
+    <h1 class="logo">Lit<span>Pad</span></h1>
+    <p class="tagline" data-i="tagline"></p>
+    <div class="bigbtns">
+      <a class="bigbtn" href="#create">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <defs><linearGradient id="gA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset="1" stop-color="#8a4dff"/></linearGradient></defs>
+          <rect x="4" y="4" width="16" height="16" rx="4" fill="url(#gA)"/><rect x="24" y="4" width="16" height="16" rx="4" fill="#262d3d"/><rect x="44" y="4" width="16" height="16" rx="4" fill="url(#gA)"/>
+          <rect x="4" y="24" width="16" height="16" rx="4" fill="#262d3d"/><rect x="24" y="24" width="16" height="16" rx="4" fill="url(#gA)"/><rect x="44" y="24" width="16" height="16" rx="4" fill="#262d3d"/>
+          <rect x="4" y="44" width="16" height="16" rx="4" fill="url(#gA)"/><rect x="24" y="44" width="16" height="16" rx="4" fill="#262d3d"/><rect x="44" y="44" width="16" height="16" rx="4" fill="url(#gA)"/>
+        </svg>
+        <h2 data-i="homeCreate"></h2>
+        <p data-i="homeCreateDesc"></p>
+      </a>
+      <a class="bigbtn share" href="#share">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <defs><linearGradient id="gB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fd1ff"/><stop offset="1" stop-color="#3d7bff"/></linearGradient></defs>
+          <line x1="16" y1="32" x2="48" y2="14" stroke="#3a4560" stroke-width="4"/><line x1="16" y1="32" x2="48" y2="50" stroke="#3a4560" stroke-width="4"/>
+          <circle cx="16" cy="32" r="10" fill="url(#gB)"/><circle cx="48" cy="14" r="9" fill="url(#gB)"/><circle cx="48" cy="50" r="9" fill="url(#gB)"/>
+        </svg>
+        <h2 data-i="homeShare"></h2>
+        <p data-i="homeShareDesc"></p>
+      </a>
+    </div>
+    <a class="ytbtn" id="ytLink" target="_blank" rel="noopener"><span class="play">▶</span> <span data-i="youtube"></span></a>
+  </div>
+</section>
+
+<!-- 사용법 창 (홈 오른쪽 위 버튼) -->
+<dialog id="howDlg">
+  <h3 style="margin:0 0 12px" data-i="howTitle"></h3>
+  <div id="howBody"></div>
+  <div class="dlgbtns"><button type="button" id="howClose" data-i="close"></button></div>
+</dialog>
+
+<!-- ======================= CREATE ======================= -->
+<section id="pg-create" class="page">
+  <header class="bar">
+    <a class="back" href="#">← <span data-i="home"></span></a>
+    <span class="ttl"><em>LitPad</em> <span data-i="createTitle"></span></span>
+    <label data-it="bpmHelp"><span data-i="speedBpm"></span> <input id="bpm" type="number" min="20" max="400" value="120"></label>
+    <button id="btnUndo" type="button" data-it="undo">↶</button>
+    <button id="btnRedo" type="button" data-it="redo">↷</button>
+    <button id="btnNew" type="button" data-i="newProject"></button>
+    <button id="btnShareUp" type="button" class="primary" data-i="shareUp"></button>
+    <button id="btnMidi" type="button" data-i="connect"></button>
+    <span id="midiStatus"></span>
+    <span id="midiPick" style="display:none"><select id="midiPortSel"></select> <select id="midiModelSel"></select></span>
+  </header>
+
+  <div class="cwrap">
+    <aside class="tools panel">
+      <h4 data-i="toolsTitle"></h4>
+      <button class="tbtn" type="button" data-tool="brush"></button>
+      <button class="tbtn" type="button" data-tool="eraser"></button>
+      <button class="tbtn" type="button" data-tool="fill"></button>
+      <button class="tbtn" type="button" data-tool="line"></button>
+      <button class="tbtn" type="button" data-tool="rect"></button>
+      <button class="tbtn" type="button" data-tool="picker"></button>
+      <h4 data-i="xformTitle" style="margin-top:14px"></h4>
+      <div class="tgrid">
+        <button type="button" data-x="up" data-it="shiftUp">↑</button>
+        <button type="button" data-x="down" data-it="shiftDown">↓</button>
+        <button type="button" data-x="left" data-it="shiftLeft">←</button>
+        <button type="button" data-x="right" data-it="shiftRight">→</button>
+        <button type="button" data-x="flipH" data-it="flipH">⇋</button>
+        <button type="button" data-x="flipV" data-it="flipV">⇵</button>
+        <button type="button" data-x="rot" data-it="rotate">⟳</button>
+        <button type="button" data-x="clear" data-it="clearFrame">✕</button>
+      </div>
+      <label><input type="checkbox" id="chkOnion" checked> <span data-i="onion"></span></label>
+    </aside>
+
+    <main class="center">
+      <div id="lp"></div>
+      <div id="hoverInfo" class="mut"></div>
+      <div class="playrow">
+        <button id="btnPlay" type="button" class="primary"></button>
+        <label class="small"><input type="checkbox" id="chkLoop" checked> <span data-i="loop"></span></label>
+      </div>
+      <p class="hint" data-i="hint"></p>
+    </main>
+
+    <aside class="right">
+      <div class="panel">
+        <h4 data-i="colorTitle"></h4>
+        <div class="curcol"><div id="curSw"></div><div><b data-i="colorNo"></b> <b id="curNo">5</b><div class="mut small" data-i="colorHelp"></div></div></div>
+        <div class="mut small" data-i="quick"></div>
+        <div class="swrow" id="quickRow"></div>
+        <div class="mut small" data-i="recent"></div>
+        <div class="swrow" id="recentRow"></div>
+        <div id="palette"></div>
+      </div>
+      <div class="panel">
+        <h4 data-i="targetTitle"></h4>
+        <div class="tgt">
+          <label><span data-i="chain"></span> <select id="tgC"></select></label>
+          <label><span data-i="row"></span> <select id="tgX"></select></label>
+          <label><span data-i="col"></span> <select id="tgY"></select></label>
+          <label><span data-i="repeat"></span> <input id="tgL" type="number" min="1" max="99" value="1" style="width:56px"></label>
+        </div>
+        <div class="mut small" style="margin-top:8px"><span data-i="fileNameLabel"></span> <span id="fileName">1 1 1 1</span></div>
+      </div>
+      <div class="panel">
+        <h4 data-i="codeTitle"></h4>
+        <div class="mut small" id="codeInfo" style="margin-bottom:6px"></div>
+        <textarea id="code" readonly spellcheck="false"></textarea>
+        <label class="small" style="display:flex;gap:6px;margin:6px 0"><input type="checkbox" id="chkEndOff" checked> <span data-i="endOff"></span></label>
+        <div class="row">
+          <button id="btnCopy" type="button" class="primary" data-i="copy"></button>
+          <button id="btnDl" type="button" data-i="download"></button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="timeline panel">
+    <div class="tlbar">
+      <b data-i="framesTitle"></b>
+      <button id="btnAdd" type="button" data-i="addFrame"></button>
+      <button id="btnDup" type="button" data-i="dupFrame"></button>
+      <button id="btnDel" type="button" data-i="delFrame"></button>
+      <button id="btnMoveL" type="button" data-it="moveL">◀</button>
+      <button id="btnMoveR" type="button" data-it="moveR">▶</button>
+      <span class="mut small" data-i="frameLen"></span>
+      <select id="lenSel"></select>
+      <input id="lenMs" type="number" min="1" max="60000" style="display:none">
+      <span id="lenInfo" class="mut small"></span>
+      <button id="btnLenAll" type="button" data-i="applyAll"></button>
+      <button id="btnSpeedReset" type="button" data-i="speedReset"></button>
+      <span id="frameInfo" class="mut"></span>
+    </div>
+    <div id="strip"></div>
+  </div>
+</section>
+
+<!-- ======================= SHARE ======================= -->
+<section id="pg-share" class="page">
+  <header class="bar">
+    <a class="back" href="#">← <span data-i="home"></span></a>
+    <span class="ttl"><em>LitPad</em> <span data-i="shareTitle"></span></span>
+    <input id="shSearch" type="search" data-ip="search" style="width:200px">
+    <select id="shSort"></select>
+    <label class="small" id="mineWrap" style="display:none"><input type="checkbox" id="chkMine"> <span data-i="mine"></span></label>
+    <a class="back" href="#create" data-i="upload"></a>
+    <span class="auth" id="authBox"></span>
+  </header>
+  <div class="swrap">
+    <div class="notice" id="shNotice"></div>
+    <div class="chips" id="chips"></div>
+    <div id="shError" class="bad small"></div>
+    <div id="cards" class="cardgrid"></div>
+    <div id="shLoading" class="mut" style="display:none;text-align:center;padding:20px" data-i="loading"></div>
+    <div id="emptyMsg" data-i="empty" style="display:none"></div>
+    <button id="moreBtn" type="button" style="display:none" data-i="more"></button>
+    <div id="sampleSec" style="display:none">
+      <div class="secTitle" id="sampleTitle"></div>
+      <div id="sampleCards" class="cardgrid"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 올리기 창 -->
+<dialog id="upDlg">
+  <div class="form">
+    <h3 style="margin:0" data-i="upTitle"></h3>
+    <div class="mut small" data-i="upNote"></div>
+    <div id="upRemix" class="remix"></div>
+    <label><span data-i="fTitle"></span><input type="text" id="fTitle" maxlength="60"></label>
+    <label><span data-i="fDesc"></span><textarea id="fDesc" maxlength="500"></textarea></label>
+    <div><div class="mut small" data-i="fTags"></div><div class="chips" id="fTags" style="margin:6px 0 0"></div></div>
+    <label><span data-i="fNick"></span><input type="text" id="fNick" maxlength="30"></label>
+    <label class="chk"><input type="checkbox" id="fOwn"> <span data-i="fOwn"></span></label>
+    <div id="upMsg"></div>
+    <div class="dlgbtns"><button type="button" id="upCancel" data-i="cancel"></button><button type="button" id="upSend" class="primary" data-i="upSend"></button></div>
+  </div>
+</dialog>
+
+<!-- LED 하나 보기 창 -->
+<dialog id="detailDlg">
+  <div id="detailBody"></div>
+  <div class="dlgbtns"><button type="button" id="detailClose" data-i="close"></button></div>
+</dialog>
+
+<!-- 개발자 로그인 창 (주소 끝 #admin) -->
+<dialog id="adminDlg">
+  <div class="form">
+    <h3 style="margin:0" data-i="adminTitle"></h3>
+    <label><span data-i="adEmail"></span><input type="text" id="adEmail" autocomplete="username"></label>
+    <label><span data-i="adPw"></span><input type="password" id="adPw" autocomplete="current-password"></label>
+    <div id="adMsg" class="small warn"></div>
+    <div class="dlgbtns"><button type="button" id="adCancel" data-i="cancel"></button><button type="button" id="adLogin" class="primary" data-i="adLogin"></button></div>
+  </div>
+</dialog>
+
+<!-- 신고 목록 창 (개발자만) -->
+<dialog id="repDlg">
+  <h3 style="margin:0 0 10px" data-i="reportsBtn"></h3>
+  <div id="repBody"></div>
+  <div class="dlgbtns"><button type="button" id="repClose" data-i="close"></button></div>
+</dialog>
+
+<script>
+'use strict';
+/* ================= 공유 서버 설정 (Supabase) =================
+   Supabase 대시보드 > Project Settings > API 에서 두 값을 복사해 따옴표 안에 붙여넣으세요.
+   (anon/publishable 키는 공개용이라 사이트에 넣어도 괜찮아요. service_role 키는 절대 넣지 마세요.)
+   비워 두면 공유 페이지는 샘플 LED만 보여줘요. */
+const SUPABASE_URL = 'https://tklfwppgxlhkktagedrq.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_gqDRhwiNtFTvjjzAxgndkQ_IlCBKQzZ';
+
+const $ = id => document.getElementById(id);
+
+/* ================= Launchpad palette (velocity 0-127) ================= */
+const PALETTE = (
+ '000000 1E1E1E 7F7F7F FFFFFF FF4C4C FF0000 590000 190000 '+
+ 'FFBD6C FF5400 591D00 271B00 FFFF4C FFFF00 595900 191900 '+
+ '88FF4C 54FF00 1D5900 142B00 4CFF4C 00FF00 005900 001900 '+
+ '4CFF5E 00FF19 00590D 001902 4CFF88 00FF55 00591D 001F12 '+
+ '4CFFB7 00FF99 005935 001912 4CC3FF 00A9FF 004152 001019 '+
+ '4C88FF 0055FF 001D59 000819 4C4CFF 0000FF 000059 000019 '+
+ '874CFF 5400FF 190064 0F0030 FF4CFF FF00FF 590059 190019 '+
+ 'FF4C87 FF0054 59001D 220013 FF1500 993500 795100 436400 '+
+ '033900 005735 00547F 0000FF 00454F 2500CC 7F7F7F 202020 '+
+ 'FF0000 BDFF2D AFED06 64FF09 108B00 00FF87 00A9FF 002AFF '+
+ '3F00FF 7A00FF B21A7D 402100 FF4A00 88E106 72FF15 00FF00 '+
+ '3BFF26 59FF71 38FFCC 5B8AFF 3151C6 877FE9 D31DFF FF005D '+
+ 'FF7F00 B9B000 90FF00 835D07 392B00 144C10 0D5038 15152A '+
+ '16205A 693C1C A8000A DE513D D86A1C FFE126 9EE12F 67B50F '+
+ '1E1E30 DCFF6B 80FFBD 9A99FF 8E66FF 404040 757575 E0FFFF '+
+ 'A00000 350000 1AD000 074200 B9B000 3F3100 B35F00 4B1502'
+).split(' ').map(h => [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)]);
+// 화면 표시용: 어두운 색이 너무 안 보이지 않게 살짝 밝힘
+function dispRgb(v){ const p = PALETTE[v] || [0,0,0]; return p.map(x => Math.round(255*Math.pow(x/255, 0.6))); }
+function cssCol(v, a){ const d = dispRgb(v); return a == null ? `rgb(${d})` : `rgba(${d},${a})`; }
+const QUICK = [5, 9, 13, 17, 21, 37, 45, 49, 53, 57, 3];
+
+/* ================= i18n ================= */
+const I18N = {
+ en: {
+  tagline: 'Make LEDs. Share LEDs. Light it up.',
+  youtube: 'Visit our YouTube channel', howBtn: '❓ How to use', howTitle: 'How to use',
+  howNote: '<span class="uni">UniPad · Unitor</span> The keyLED code you get here works <b>only in Unitor</b>. Use it when building a UniPad unipack.',
+  howSteps: [
+    '<b>Create</b>: click or drag on the pads to paint. Add frames to make an animation.',
+    '<b>Speed</b>: set how fast it plays with <b>Overall speed (BPM)</b> and <b>This frame speed</b>.',
+    '<b>Target pad</b>: choose chain, row and column on the right. This sets the keyLED file name.',
+    '<b>Download</b>: press <b>Download keyLED file</b> and add it to your unipack\'s keyLED folder in <b>Unitor</b>.',
+    '<b>Share</b>: browse and download LEDs made by others, or upload yours with <b>⬆ Share</b>.'
+  ],
+  howVideo: 'Video guides are on our YouTube channel:',
+  homeCreate: 'Create', homeCreateDesc: 'Paint LEDs like a picture. The keyLED code is written for you.',
+  homeShare: 'Share', homeShareDesc: 'Browse, preview and download LEDs made by everyone.',
+  home: 'Home', createTitle: 'Create', shareTitle: 'Share',
+  undo: 'Undo (Ctrl+Z)', redo: 'Redo (Ctrl+Y)', newProject: 'New project', confirmNew: 'Clear all frames and start a new project?',
+  connect: 'Connect Launchpad', reconnect: 'Launchpad ✓',
+  toolsTitle: 'Tools', xformTitle: 'Move & flip',
+  tool_brush: '🖌 Brush  (B)', tool_eraser: '🧽 Eraser  (E)', tool_fill: '🪣 Fill  (G)', tool_line: '／ Line  (L)', tool_rect: '▭ Rectangle  (R)', tool_picker: '💧 Eyedropper  (I)',
+  shiftUp: 'Move up (Shift+↑)', shiftDown: 'Move down (Shift+↓)', shiftLeft: 'Move left (Shift+←)', shiftRight: 'Move right (Shift+→)',
+  flipH: 'Flip left ↔ right', flipV: 'Flip top ↕ bottom', rotate: 'Rotate 90°', clearFrame: 'Clear this frame',
+  onion: 'Onion skin (show previous frame faintly)',
+  play: '▶ Play  (Space)', stop: '■ Stop  (Space)', loop: 'Loop',
+  hint: 'Left-click / drag: paint · Right-click: erase · ←/→: change frame · N: new frame · D: duplicate · Pads pressed on a connected Launchpad paint too.',
+  colorTitle: 'Color', colorNo: 'Color #', colorHelp: 'The same numbers Unitor uses (a 0–127).', quick: 'Quick colors', recent: 'Recent',
+  targetTitle: 'Target pad', chain: 'Chain', row: 'Row', col: 'Col', repeat: 'Repeat', fileNameLabel: 'keyLED file name:',
+  codeTitle: 'keyLED code', codeLines: '{n} lines written for you, nothing to type.', endOff: 'Turn everything off at the end',
+  copy: 'Copy code', copied: 'Copied!', download: 'Download keyLED file',
+  framesTitle: 'Frames', addFrame: '+ New (N)', dupFrame: 'Duplicate (D)', delFrame: 'Delete', moveL: 'Move frame left', moveR: 'Move frame right',
+  frameLen: 'This frame speed', applyAll: 'Apply to all frames',
+  speedReset: '↺ Reset speed', confirmSpeedReset: 'Set overall speed back to 120 BPM and every frame to "Fast (1/8)"?',
+  speedBpm: 'Overall speed (BPM)', bpmHelp: 'Higher BPM makes every frame faster (except frames set in ms).', frameInfo: 'Frame {i} / {n} · total {s}s',
+  'len_1/1': 'Very slow (1/1)', 'len_1/2': 'Slow (1/2)', 'len_1/4': 'Normal (1/4)', 'len_1/8': 'Fast (1/8)', 'len_1/16': 'Very fast (1/16)', 'len_1/32': 'Lightning (1/32)', len_ms: 'Custom (ms, bigger = slower)',
+  rowcol: 'Row {r} · Col {c}   →   o {r} {c} a {v}', mcName: 'Round button mc {n}   →   o mc {n} a {v}',
+  midiNoSupport: 'This browser has no Web MIDI. Open the page in Chrome or Edge.',
+  midiAsk: 'Asking for MIDI permission… click "Allow" in the browser.',
+  midiDenied: 'MIDI permission was refused. Tap the icon left of the address bar → Permissions (Site settings) → set "MIDI devices" to Allow, then reload. If you opened this inside another app, open it in the Chrome app.',
+  midiInApp: 'MIDI does not work in browsers inside apps (KakaoTalk, Naver, Instagram…). Use the menu to "Open in another browser" and choose Chrome.',
+  midiInsecure: 'MIDI cannot be used from this address. Open https://goodimpact74.github.io/Litpad/ instead.',
+  midiNone: 'No Launchpad found. Check the USB cable and close UniPad / Ableton.',
+  midiOn: 'Connected: {model}', midiNoSysex: ' (no SysEx: switch the Launchpad to Programmer mode yourself)',
+  midiBusy: 'Could not open the Launchpad port. Close other apps that use it.', otherLp: 'Launchpad',
+  midiPick: 'MIDI devices were found, but none is named Launchpad. Pick your Launchpad and its model from the lists.',
+  midiNoneMobile: 'Your phone did not detect a Launchpad. Check the USB OTG adapter/cable, make sure the Launchpad lights up, and update Chrome.',
+  midiNoIOS: 'iPhone/iPad browsers do not support MIDI (an Apple limitation). Use a computer, Chrome on Android, or the "Web MIDI Browser" app.',
+  pickPort: 'Choose MIDI device', pickModel: 'Choose model',
+  search: 'Search titles', sortNew: 'Newest', sortPop: 'Most liked', sortDl: 'Most downloaded', mine: 'My LEDs',
+  upload: '⬆ Upload LED', shareUp: '⬆ Share',
+  sampleNote: '<b>The sharing server is not connected yet.</b> For now these are sample LEDs made by LitPad, so you can try the preview. Press <b>Open in Create</b> to edit one.',
+  samplesTitle: 'Sample LEDs by LitPad', firstUpload: 'No LEDs have been shared yet. Be the first! Meanwhile, here are some samples:',
+  loading: 'Loading…', loadFail: 'Could not load LEDs.', more: 'Load more',
+  loginGoogle: 'Sign in with Google', logout: 'Sign out', loggedIn: 'Signed in', loginFail: 'Could not start the sign-in:',
+  needLogin: 'This needs a Google sign-in. Sign in now?',
+  remix: 'Remix (see original)', remixOf: 'Remix of "{title}"', link: 'Copy link', detail: 'Details', report: 'Report', del: 'Delete',
+  reportReason: 'Why are you reporting this LED? (e.g. copied from someone else, spam)', reported: 'Thanks, the report was sent.',
+  confirmDelete: 'Delete this LED? This cannot be undone.', fail: 'Something went wrong:', notFound: 'That LED was not found. It may have been deleted.',
+  noServer: 'The sharing server is not set up yet. (Fill in SUPABASE_URL and SUPABASE_ANON_KEY at the top of the HTML file.)',
+  emptyLed: 'This LED is empty. Paint something first!',
+  upTitle: 'Share this LED on LitPad', upNeedLogin: 'Sign in with Google to upload. Your work is saved, so nothing is lost.',
+  fTitle: 'Title', fDesc: 'Description (optional): song, how to use it…', fTags: 'Tags (up to 6)', fNick: 'Nickname (shown publicly)',
+  fOwn: 'I made this LED, or I have permission to share it.', cancel: 'Cancel', upSend: 'Upload', close: 'Close',
+  needTitle: 'Enter a title.', needNick: 'Enter a nickname.', needOwn: 'Please check the box above.', uploading: 'Uploading…',
+  rateLimit: 'You reached the limit of 20 uploads per hour. Please try again later.', tooBig: 'This LED is too large to upload (too many frames).',
+  tag_all: 'All', tag_ripple: 'Ripple', tag_rain: 'Rain', tag_explosion: 'Explosion', tag_sweep: 'Sweep', tag_text: 'Text', tag_shape: 'Shape', tag_other: 'Other',
+  liveNote: 'No account needed: browse, download, upload and like right away. LEDs you upload can be deleted only from the browser you used.', upNote: 'No sign-in needed. You can delete this LED later only from this browser (clearing browser data removes that).', anonFail: 'Could not connect to the sharing server:', dev: 'Developer', devMode: 'Developer mode', reportsBtn: 'Reports', hide: 'Hide', unhide: 'Unhide', hiddenTag: 'hidden', noReports: 'No reports.', dismiss: 'Dismiss report', adminTitle: 'Developer sign-in', adEmail: 'Email', adPw: 'Password', adLogin: 'Sign in', adminFail: 'Wrong email or password.', notAdmin: 'This account is not registered as a developer.', reservedName: 'That nickname is reserved (developer, admin, LitPad…). Please choose another.',
+  byline: 'by LitPad · sample', cardInfo: '{n} frames · {s}s', openCreate: 'Open in Create', like: 'Like', dl: 'Download keyLED file',
+  confirmReplace: 'Replace the project in Create with this LED? (You can undo with Ctrl+Z.)', empty: 'No LEDs found.'
+ },
+ ko: {
+  tagline: 'LED를 만들고, 나누고, 빛내세요.',
+  youtube: '유튜브 채널 보러 가기', howBtn: '❓ 사용법', howTitle: '사용법',
+  howNote: '<span class="uni">UniPad · Unitor</span> 여기서 받은 keyLED 코드는 <b>유니터(Unitor)에서만</b> 쓸 수 있어요. 유니패드(UniPad) 유니팩을 만들 때 사용해요.',
+  howSteps: [
+    '<b>직접 만들기</b>: 패드를 클릭하거나 드래그해서 칠해요. 프레임을 추가하면 움직이는 LED가 돼요.',
+    '<b>속도</b>: <b>전체 속도(BPM)</b>와 <b>이 프레임 속도</b>로 빠르기를 정해요.',
+    '<b>넣을 패드</b>: 오른쪽 <b>이 LED를 넣을 패드</b>에서 체인·줄·칸을 고르면 keyLED 파일 이름이 정해져요.',
+    '<b>받기</b>: <b>keyLED 파일 받기</b>를 눌러 내려받고, <b>유니터</b>에서 유니팩의 keyLED 폴더에 넣어요.',
+    '<b>함께 공유하기</b>: 다른 사람이 만든 LED를 구경하고 내려받거나, <b>⬆ 공유하기</b>로 내 LED를 올려요.'
+  ],
+  howVideo: '영상으로 된 설명은 유튜브 채널에서 볼 수 있어요:',
+  homeCreate: '직접 만들기', homeCreateDesc: '그림 그리듯 칠하면 keyLED 코드는 자동으로 만들어져요.',
+  homeShare: '함께 공유하기', homeShareDesc: '다른 사람들이 만든 LED를 보고, 미리 재생하고, 내려받아요.',
+  home: '홈', createTitle: '직접 만들기', shareTitle: '함께 공유하기',
+  undo: '되돌리기 (Ctrl+Z)', redo: '다시 하기 (Ctrl+Y)', newProject: '새로 만들기', confirmNew: '모든 프레임을 지우고 새로 시작할까요?',
+  connect: '런치패드 연결', reconnect: '런치패드 ✓',
+  toolsTitle: '도구', xformTitle: '이동 · 뒤집기',
+  tool_brush: '🖌 붓  (B)', tool_eraser: '🧽 지우개  (E)', tool_fill: '🪣 채우기  (G)', tool_line: '／ 직선  (L)', tool_rect: '▭ 사각형  (R)', tool_picker: '💧 스포이트  (I)',
+  shiftUp: '위로 밀기 (Shift+↑)', shiftDown: '아래로 밀기 (Shift+↓)', shiftLeft: '왼쪽으로 밀기 (Shift+←)', shiftRight: '오른쪽으로 밀기 (Shift+→)',
+  flipH: '좌우 뒤집기', flipV: '위아래 뒤집기', rotate: '90° 돌리기', clearFrame: '이 프레임 지우기',
+  onion: '어니언 스킨 (이전 프레임을 흐리게 보기)',
+  play: '▶ 재생  (Space)', stop: '■ 정지  (Space)', loop: '반복',
+  hint: '왼쪽 클릭·드래그: 칠하기 · 오른쪽 클릭: 지우기 · ←/→: 프레임 이동 · N: 새 프레임 · D: 복제 · 연결한 런치패드의 패드를 눌러도 칠해져요.',
+  colorTitle: '색', colorNo: '색 번호', colorHelp: 'Unitor와 같은 번호예요 (a 0~127).', quick: '자주 쓰는 색', recent: '최근 쓴 색',
+  targetTitle: '이 LED를 넣을 패드', chain: '체인', row: '줄', col: '칸', repeat: '반복', fileNameLabel: 'keyLED 파일 이름:',
+  codeTitle: 'keyLED 코드', codeLines: '코드 {n}줄을 자동으로 만들었어요. 직접 칠 필요가 없어요.', endOff: '끝나면 모두 끄기',
+  copy: '코드 복사', copied: '복사했어요!', download: 'keyLED 파일 받기',
+  framesTitle: '프레임', addFrame: '+ 새 프레임 (N)', dupFrame: '복제 (D)', delFrame: '삭제', moveL: '프레임을 왼쪽으로', moveR: '프레임을 오른쪽으로',
+  frameLen: '이 프레임 속도', applyAll: '모든 프레임에 적용',
+  speedReset: '↺ 속도 초기화', confirmSpeedReset: '전체 속도를 120 BPM으로, 모든 프레임 속도를 "빠르게 (1/8)"로 되돌릴까요?',
+  speedBpm: '전체 속도 (BPM)', bpmHelp: 'BPM이 클수록 모든 프레임이 함께 빨라져요. (직접 입력(ms)한 프레임은 그대로예요)', frameInfo: '프레임 {i} / {n} · 전체 {s}초',
+  'len_1/1': '아주 느리게 (1/1)', 'len_1/2': '느리게 (1/2)', 'len_1/4': '보통 (1/4)', 'len_1/8': '빠르게 (1/8)', 'len_1/16': '아주 빠르게 (1/16)', 'len_1/32': '번개처럼 (1/32)', len_ms: '직접 입력 (ms, 클수록 느림)',
+  rowcol: '{r}줄 · {c}칸   →   o {r} {c} a {v}', mcName: '둥근 버튼 mc {n}   →   o mc {n} a {v}',
+  midiNoSupport: '이 브라우저는 Web MIDI를 지원하지 않아요. 크롬이나 엣지로 열어 주세요.',
+  midiAsk: 'MIDI 권한을 요청하는 중이에요. 브라우저 위쪽 창에서 "허용"을 눌러 주세요.',
+  midiDenied: 'MIDI 권한을 받지 못했어요. 주소창 왼쪽 아이콘 → 권한(사이트 설정) → "MIDI 기기"를 허용으로 바꾸고 새로고침해 주세요. 다른 앱 안에서 열었다면 크롬 앱으로 열어 주세요.',
+  midiInApp: '카카오톡·네이버·인스타그램 같은 앱 안의 브라우저에서는 MIDI를 쓸 수 없어요. 메뉴에서 "다른 브라우저로 열기"를 눌러 크롬으로 열어 주세요.',
+  midiInsecure: '이 주소에서는 MIDI를 쓸 수 없어요. https://goodimpact74.github.io/Litpad/ 로 열어 주세요.',
+  midiNone: '런치패드를 찾지 못했어요. USB 케이블을 확인하고 UniPad·Ableton을 닫아 주세요.',
+  midiOn: '연결됨: {model}', midiNoSysex: ' (SysEx 권한이 없어요. 런치패드를 직접 프로그래머 모드로 바꿔 주세요)',
+  midiBusy: '런치패드 포트를 열 수 없어요. 런치패드를 쓰는 다른 프로그램을 닫아 주세요.', otherLp: '런치패드',
+  midiPick: 'MIDI 기기는 찾았는데 이름으로 런치패드를 알아보지 못했어요. 옆 목록에서 런치패드와 모델을 골라 주세요.',
+  midiNoneMobile: '폰이 런치패드를 인식하지 못했어요. OTG 젠더·케이블을 확인하고, 런치패드에 불이 들어오는지, 크롬이 최신 버전인지 확인해 주세요.',
+  midiNoIOS: '아이폰·아이패드 브라우저는 MIDI를 지원하지 않아요(애플 제한). 컴퓨터나 안드로이드 크롬, 또는 "Web MIDI Browser" 앱으로 열어 주세요.',
+  pickPort: 'MIDI 기기 고르기', pickModel: '모델 고르기',
+  search: '제목 검색', sortNew: '최신순', sortPop: '인기순', sortDl: '다운로드순', mine: '내 LED',
+  upload: '⬆ LED 올리기', shareUp: '⬆ 공유하기',
+  sampleNote: '<b>공유 서버가 아직 연결되지 않았어요.</b> 지금은 미리보기를 체험할 수 있도록 LitPad가 만든 샘플 LED를 보여 드려요. <b>만들기에서 열기</b>를 누르면 직접 고쳐 볼 수 있어요.',
+  samplesTitle: 'LitPad 샘플 LED', firstUpload: '아직 올라온 LED가 없어요. 첫 번째로 올려 보세요! 그동안 샘플을 구경해 보세요.',
+  loading: '불러오는 중…', loadFail: 'LED를 불러오지 못했어요.', more: '더 보기',
+  loginGoogle: '구글로 로그인', logout: '로그아웃', loggedIn: '로그인됨', loginFail: '로그인을 시작하지 못했어요:',
+  needLogin: '구글 로그인이 필요해요. 지금 로그인할까요?',
+  remix: '리믹스 (원작 보기)', remixOf: '"{title}"의 리믹스', link: '링크 복사', detail: '자세히', report: '신고', del: '삭제',
+  reportReason: '신고하는 이유를 적어 주세요. (예: 남의 LED 도용, 도배)', reported: '신고가 접수됐어요. 고마워요.',
+  confirmDelete: '이 LED를 삭제할까요? 되돌릴 수 없어요.', fail: '문제가 생겼어요:', notFound: 'LED를 찾지 못했어요. 삭제됐을 수 있어요.',
+  noServer: '공유 서버가 아직 설정되지 않았어요. (HTML 파일 맨 위의 SUPABASE_URL, SUPABASE_ANON_KEY를 채워 주세요.)',
+  emptyLed: 'LED가 비어 있어요. 먼저 칠해 주세요!',
+  upTitle: '이 LED를 LitPad에 공유하기', upNeedLogin: '올리려면 구글 로그인이 필요해요. 작업은 저장돼 있어서 사라지지 않아요.',
+  fTitle: '제목', fDesc: '설명 (선택): 곡 이름, 쓰는 법 등', fTags: '태그 (최대 6개)', fNick: '닉네임 (화면에 보여요)',
+  fOwn: '내가 만들었거나 공유해도 되는 LED예요.', cancel: '취소', upSend: '올리기', close: '닫기',
+  needTitle: '제목을 적어 주세요.', needNick: '닉네임을 적어 주세요.', needOwn: '위의 확인란을 체크해 주세요.', uploading: '올리는 중…',
+  rateLimit: '1시간에 올릴 수 있는 개수(20개)를 넘었어요. 잠시 후 다시 해 주세요.', tooBig: 'LED가 너무 커서 올릴 수 없어요 (프레임이 너무 많아요).',
+  tag_all: '전체', tag_ripple: '물결', tag_rain: '비', tag_explosion: '폭발', tag_sweep: '쓸기', tag_text: '글자', tag_shape: '모양', tag_other: '기타',
+  liveNote: '가입이나 로그인 없이 바로 구경하고, 내려받고, 올리고, 좋아요를 누를 수 있어요. 올린 LED는 올린 브라우저에서만 지울 수 있어요.', upNote: '로그인은 필요 없어요. 올린 LED는 나중에 이 브라우저에서만 지울 수 있어요. (브라우저 데이터를 지우면 삭제할 수 없게 돼요)', anonFail: '공유 서버에 연결하지 못했어요:', dev: '개발자', devMode: '개발자 모드', reportsBtn: '신고 목록', hide: '숨기기', unhide: '다시 보이기', hiddenTag: '숨김', noReports: '신고가 없어요.', dismiss: '신고 지우기', adminTitle: '개발자 로그인', adEmail: '이메일', adPw: '비밀번호', adLogin: '로그인', adminFail: '이메일이나 비밀번호가 맞지 않아요.', notAdmin: '개발자로 등록된 계정이 아니에요.', reservedName: '그 닉네임은 쓸 수 없어요 (개발자, 운영자, 관리자, LitPad 등). 다른 닉네임을 정해 주세요.',
+  byline: 'LitPad · 샘플', cardInfo: '프레임 {n}개 · {s}초', openCreate: '만들기에서 열기', like: '좋아요', dl: 'keyLED 파일 받기',
+  confirmReplace: '직접 만들기의 작업을 이 LED로 바꿀까요? (Ctrl+Z로 되돌릴 수 있어요.)', empty: '찾는 LED가 없어요.'
+ }
+};
+let LANG = localStorage.getItem('litpad.lang') || ((navigator.language || '').toLowerCase().startsWith('ko') ? 'ko' : 'en');
+function t(k, vars){
+  let s = I18N[LANG][k] ?? I18N.en[k] ?? k;
+  if(vars) for(const v in vars) s = s.split('{'+v+'}').join(vars[v]);
+  return s;
+}
+function applyLang(){
+  document.documentElement.lang = LANG;
+  for(const el of document.querySelectorAll('[data-i]')){
+    const k = el.dataset.i;
+    if(k === 'sampleNote') el.innerHTML = t(k); else el.textContent = t(k);
+  }
+  for(const el of document.querySelectorAll('[data-ip]')) el.placeholder = t(el.dataset.ip);
+  for(const el of document.querySelectorAll('[data-it]')) el.title = t(el.dataset.it);
+  for(const el of document.querySelectorAll('.tbtn[data-tool]')) el.textContent = t('tool_' + el.dataset.tool);
+  $('langBtn').textContent = LANG === 'ko' ? 'English' : '한국어';
+  buildLenSel(); updateLenUi(); updatePlayBtn(); updateCode(); renderFrameInfo(); updateMidiStatus();
+  buildShareControls(); renderShare();
+}
+$('langBtn').onclick = () => { LANG = LANG === 'ko' ? 'en' : 'ko'; localStorage.setItem('litpad.lang', LANG); applyLang(); };
+
+/* ================= 유튜브 링크 · 사용법 창 ================= */
+const YOUTUBE_URL = 'https://www.youtube.com/@launchpad-f3z';
+$('ytLink').href = YOUTUBE_URL;
+function renderHow(){
+  const body = $('howBody');
+  body.innerHTML = '<div class="howNote">' + t('howNote') + '</div>'
+    + '<ol class="howList">' + t('howSteps').map(s => '<li>' + s + '</li>').join('') + '</ol>'
+    + '<p class="mut small" style="margin:0">' + t('howVideo') + ' <a href="' + YOUTUBE_URL + '" target="_blank" rel="noopener">YouTube ↗</a></p>';
+}
+$('howBtn').onclick = () => { renderHow(); if(!$('howDlg').open) $('howDlg').showModal(); };
+$('howClose').onclick = () => $('howDlg').close();
+
+/* ================= Router ================= */
+let PAGE = 'home';
+function route(){
+  const h = location.hash.replace('#', '');
+  const ledId = h.startsWith('led/') ? h.slice(4) : null;      // #led/아이디 = LED 하나 보기 (공유 링크)
+  const adminRoute = h === 'admin';                              // #admin = 개발자 로그인
+  const prev = PAGE;
+  PAGE = (ledId || adminRoute) ? 'share' : (h === 'create' || h === 'share') ? h : 'home';
+  if(adminRoute) openAdminLogin();
+  for(const p of document.querySelectorAll('.page')) p.classList.toggle('on', p.id === 'pg-' + PAGE);
+  $('howBtn').style.display = PAGE === 'home' ? '' : 'none';     // 사용법 버튼은 홈(메인 메뉴)에서만
+  if(PAGE !== 'create' && U.playing) stopPlay();
+  if(PAGE === 'share'){
+    startShareAnim();
+    if(prev !== 'share' && SB) loadShare(true);
+  }
+  if(ledId) openDetail(ledId);
+  else if($('detailDlg').open) $('detailDlg').close();
+  if(PAGE !== prev) window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+
+/* ================= Home background ================= */
+const BRIGHT = [5, 9, 13, 21, 37, 41, 45, 49, 53, 57];
+function buildHomeBg(){
+  const g = $('homeBg');
+  const cols = Math.max(6, Math.ceil(innerWidth / 58)), rows = Math.max(6, Math.ceil(innerHeight / 58));
+  g.style.gridTemplateColumns = `repeat(${cols},1fr)`;
+  g.style.gridTemplateRows = `repeat(${rows},1fr)`;
+  g.innerHTML = '';
+  for(let i = 0; i < cols * rows; i++) g.appendChild(document.createElement('i'));
+}
+setInterval(() => {
+  if(PAGE !== 'home') return;
+  const cells = $('homeBg').children;
+  if(!cells.length) return;
+  const el = cells[Math.floor(Math.random() * cells.length)];
+  const v = BRIGHT[Math.floor(Math.random() * BRIGHT.length)];
+  el.style.background = cssCol(v);
+  el.style.boxShadow = `0 0 22px ${cssCol(v, .7)}`;
+  setTimeout(() => { el.style.background = ''; el.style.boxShadow = ''; }, 600 + Math.random() * 900);
+}, 80);
+let resizeT = 0;
+window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(buildHomeBg, 200); });
+
+/* =====================================================================
+   CREATE
+   ===================================================================== */
+// 셀 키: 'g{줄},{칸}' = 가운데 8x8,  'm{n}' = 둘레 둥근 버튼 (mc 1~32)
+const gk = (r, c) => 'g' + r + ',' + c;
+const rc = k => k.slice(1).split(',').map(Number);
+const LENS = ['1/1', '1/2', '1/4', '1/8', '1/16', '1/32'];
+
+const P = { frames: [{cells: {}, len: '1/8'}], cur: 0, bpm: 120, target: {c: 1, x: 1, y: 1, l: 1}, endOff: true, parent: null, parentTitle: null };
+const U = { tool: 'brush', color: 5, recent: [5, 21, 45, 13], onion: true, loop: true, playing: false, playIdx: -1, t0: 0, times: [], raf: 0 };
+const H = { undo: [], redo: [], keepRedo: null };
+
+const cur = () => P.frames[P.cur];
+function frameMs(f, bpm){
+  if(typeof f.len === 'number') return Math.max(1, f.len);
+  const [a, b] = f.len.split('/').map(Number);
+  return 60000 / (bpm || P.bpm) * 4 * a / b;
+}
+
+/* ---------- 저장 ---------- */
+let saveT = 0;
+function saveSoon(){
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    try{
+      localStorage.setItem('litpad.project', JSON.stringify(P));
+      localStorage.setItem('litpad.ui', JSON.stringify({color: U.color, recent: U.recent, onion: U.onion, loop: U.loop, tool: U.tool}));
+    }catch(_){}
+  }, 300);
+}
+function loadSaved(){
+  try{
+    const p = JSON.parse(localStorage.getItem('litpad.project') || 'null');
+    if(p && Array.isArray(p.frames) && p.frames.length){
+      P.frames = p.frames.map(f => ({
+        cells: (f && typeof f.cells === 'object' && f.cells) ? f.cells : {},
+        len: (typeof f.len === 'number' || LENS.includes(f.len)) ? f.len : '1/8'
+      }));
+      P.cur = Math.min(Math.max(0, p.cur | 0), P.frames.length - 1);
+      if(p.bpm >= 20 && p.bpm <= 400) P.bpm = p.bpm;
+      if(p.target) Object.assign(P.target, p.target);
+      P.endOff = p.endOff !== false;
+      P.parent = typeof p.parent === 'string' ? p.parent : null;
+      P.parentTitle = typeof p.parentTitle === 'string' ? p.parentTitle : null;
+    }
+    const u = JSON.parse(localStorage.getItem('litpad.ui') || 'null');
+    if(u){
+      if(u.color >= 1 && u.color <= 127) U.color = u.color;
+      if(Array.isArray(u.recent)) U.recent = u.recent.filter(v => v >= 1 && v <= 127).slice(0, 10);
+      U.onion = u.onion !== false; U.loop = u.loop !== false;
+      if(['brush', 'eraser', 'fill', 'line', 'rect', 'picker'].includes(u.tool)) U.tool = u.tool;
+    }
+  }catch(_){}
+}
+
+/* ---------- 되돌리기 ---------- */
+const snap = () => JSON.stringify({frames: P.frames, cur: P.cur});
+function beginEdit(){ H.keepRedo = H.redo; H.undo.push(snap()); if(H.undo.length > 200) H.undo.shift(); H.redo = []; }
+function cancelEdit(){ H.undo.pop(); H.redo = H.keepRedo || []; }
+function restore(s){ const o = JSON.parse(s); P.frames = o.frames; P.cur = Math.min(o.cur, P.frames.length - 1); changed(); }
+function undo(){ if(U.playing) stopPlay(); if(!H.undo.length) return; H.redo.push(snap()); restore(H.undo.pop()); }
+function redo(){ if(U.playing) stopPlay(); if(!H.redo.length) return; H.undo.push(snap()); restore(H.redo.pop()); }
+
+function changed(){ retime(); renderPad(); renderTimeline(); updateCode(); updateLenUi(); saveSoon(); }
+
+/* ---------- 가상 런치패드 ---------- */
+const POS = new Map();     // key -> [r, c] (10x10 화면 위치)
+const padEls = new Map();
+function buildPad(){
+  const lp = $('lp');
+  for(let r = 0; r < 10; r++) for(let c = 0; c < 10; c++){
+    const d = document.createElement('div');
+    let key = null;
+    if(r >= 1 && r <= 8 && c >= 1 && c <= 8) key = gk(r, c);
+    else if(r === 0 && c >= 1 && c <= 8) key = 'm' + c;              // 위: mc 1~8 (왼→오)
+    else if(c === 9 && r >= 1 && r <= 8) key = 'm' + (8 + r);        // 오른쪽: mc 9~16 (위→아래)
+    else if(r === 9 && c >= 1 && c <= 8) key = 'm' + (25 - c);       // 아래: mc 17~24 (오→왼)
+    else if(c === 0 && r >= 1 && r <= 8) key = 'm' + (33 - r);       // 왼쪽: mc 25~32 (아래→위)
+    if(key){
+      d.className = 'pad' + (key[0] === 'm' ? ' mc' : '');
+      d.dataset.key = key;
+      POS.set(key, [r, c]); padEls.set(key, d);
+    } else d.className = 'pad blank';
+    lp.appendChild(d);
+  }
+}
+function displayCells(){
+  if(U.playing) return (P.frames[U.playIdx] || {cells: {}}).cells;
+  return cur().cells;
+}
+function renderPad(){
+  const cells = displayCells();
+  const onion = (!U.playing && U.onion && P.cur > 0) ? P.frames[P.cur - 1].cells : null;
+  for(const [k, el] of padEls){
+    const v = cells[k];
+    let sig = '';
+    if(v) sig = 'v' + v; else if(onion && onion[k]) sig = 'o' + onion[k];
+    if(el._s === sig) continue;
+    el._s = sig;
+    if(v){
+      el.style.background = cssCol(v);
+      const p = PALETTE[v]; el.style.boxShadow = (p[0] + p[1] + p[2]) > 250 ? `0 0 14px ${cssCol(v, .55)}` : '';
+    } else if(onion && onion[k]){
+      el.style.background = cssCol(onion[k], .22); el.style.boxShadow = '';
+    } else { el.style.background = ''; el.style.boxShadow = ''; }
+  }
+  sendDevice(cells);
+}
+
+/* ---------- 칠하기 ---------- */
+let stroke = null;
+function keyAt(x, y){
+  const el = document.elementFromPoint(x, y);
+  const p = el && el.closest ? el.closest('#lp [data-key]') : null;
+  return p ? p.dataset.key : null;
+}
+function startStroke(key, right){
+  if(U.playing) stopPlay();
+  const f = cur();
+  const erase = right || U.tool === 'eraser';
+  if(!erase && U.tool === 'picker'){ if(f.cells[key]) setColor(f.cells[key]); setTool('brush'); return; }
+  beginEdit();
+  if(!erase && U.tool === 'fill'){
+    if(floodFill(key)){ addRecent(U.color); changed(); } else cancelEdit();
+    return;
+  }
+  if(!erase && (U.tool === 'line' || U.tool === 'rect') && key[0] === 'g'){
+    stroke = {shape: U.tool, start: key, base: {...f.cells}, dirty: false};
+    shapeTo(key);
+    return;
+  }
+  stroke = {paint: erase ? 0 : U.color, dirty: false};
+  paintCell(key);
+}
+function moveStroke(key){ if(stroke.shape) shapeTo(key); else paintCell(key); }
+function endStroke(){
+  if(!stroke) return;
+  const s = stroke; stroke = null;
+  if(!s.dirty){ cancelEdit(); return; }
+  if(s.shape || s.paint) addRecent(U.color);
+  changed();
+}
+function paintCell(key){
+  const c = cur().cells, v = stroke.paint;
+  if(v){ if(c[key] === v) return; c[key] = v; }
+  else { if(!(key in c)) return; delete c[key]; }
+  stroke.dirty = true; renderPad();
+}
+function shapeTo(key){
+  if(key[0] !== 'g') return;
+  const cells = {...stroke.base};
+  for(const k of shapeKeys(stroke.shape, stroke.start, key)) cells[k] = U.color;
+  cur().cells = cells; stroke.dirty = true; renderPad();
+}
+function shapeKeys(shape, a, b){
+  const [r0, c0] = rc(a), [r1, c1] = rc(b), out = [];
+  if(shape === 'rect'){
+    const ra = Math.min(r0, r1), rb = Math.max(r0, r1), ca = Math.min(c0, c1), cb = Math.max(c0, c1);
+    for(let r = ra; r <= rb; r++) for(let c = ca; c <= cb; c++) if(r === ra || r === rb || c === ca || c === cb) out.push(gk(r, c));
+    return out;
+  }
+  // 직선 (Bresenham)
+  let x = c0, y = r0;
+  const dx = Math.abs(c1 - c0), dy = -Math.abs(r1 - r0), sx = c0 < c1 ? 1 : -1, sy = r0 < r1 ? 1 : -1;
+  let err = dx + dy;
+  for(;;){
+    out.push(gk(y, x));
+    if(x === c1 && y === r1) break;
+    const e2 = 2 * err;
+    if(e2 >= dy){ err += dy; x += sx; }
+    if(e2 <= dx){ err += dx; y += sy; }
+  }
+  return out;
+}
+function floodFill(key){
+  const cells = cur().cells, target = cells[key];
+  if(target === U.color) return false;
+  if(key[0] === 'm'){ cells[key] = U.color; return true; }
+  const seen = new Set([key]), q = [key];
+  while(q.length){
+    const k = q.pop();
+    cells[k] = U.color;
+    const [r, c] = rc(k);
+    for(const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const r2 = r + dr, c2 = c + dc;
+      if(r2 < 1 || r2 > 8 || c2 < 1 || c2 > 8) continue;
+      const k2 = gk(r2, c2);
+      if(seen.has(k2) || cells[k2] !== target) continue;
+      seen.add(k2); q.push(k2);
+    }
+  }
+  return true;
+}
+
+const lpEl = $('lp');
+lpEl.addEventListener('pointerdown', e => {
+  const el = e.target.closest('[data-key]');
+  if(!el) return;
+  e.preventDefault();
+  try{ lpEl.setPointerCapture(e.pointerId); }catch(_){}
+  startStroke(el.dataset.key, e.button === 2);
+});
+lpEl.addEventListener('pointermove', e => {
+  const k = keyAt(e.clientX, e.clientY);
+  showHover(k);
+  if(stroke && k) moveStroke(k);
+});
+lpEl.addEventListener('pointerup', endStroke);
+lpEl.addEventListener('pointercancel', endStroke);
+lpEl.addEventListener('lostpointercapture', endStroke);
+lpEl.addEventListener('pointerleave', () => { if(!stroke) showHover(null); });
+lpEl.addEventListener('contextmenu', e => e.preventDefault());
+
+function showHover(k){
+  const el = $('hoverInfo');
+  if(!k){ el.textContent = ''; return; }
+  const v = cur().cells[k] || U.color;
+  if(k[0] === 'g'){ const [r, c] = rc(k); el.textContent = t('rowcol', {r, c, v}); }
+  else el.textContent = t('mcName', {n: k.slice(1), v});
+}
+
+/* ---------- 도구 / 색 ---------- */
+function setTool(name){
+  U.tool = name;
+  for(const b of document.querySelectorAll('.tbtn[data-tool]')) b.classList.toggle('on', b.dataset.tool === name);
+  lpEl.dataset.cur = name;
+  saveSoon();
+}
+for(const b of document.querySelectorAll('.tbtn[data-tool]')) b.onclick = () => setTool(b.dataset.tool);
+
+function buildPalette(){
+  const pal = $('palette');
+  for(let i = 0; i < 128; i++){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sw' + (i === 0 ? ' zero' : '');
+    if(i) b.style.background = cssCol(i);
+    b.title = i === 0 ? '0 = off' : '#' + i;
+    b.dataset.v = i;
+    b.onclick = () => { if(i === 0) setTool('eraser'); else setColor(i); };
+    pal.appendChild(b);
+  }
+  const qr = $('quickRow');
+  for(const v of QUICK) qr.appendChild(swatch(v));
+}
+function swatch(v){
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'sw'; b.style.background = cssCol(v); b.title = '#' + v; b.dataset.v = v;
+  b.onclick = () => setColor(v);
+  return b;
+}
+function renderRecent(){
+  const r = $('recentRow'); r.innerHTML = '';
+  for(const v of U.recent) r.appendChild(swatch(v));
+  markSwatches();
+}
+function markSwatches(){
+  for(const b of document.querySelectorAll('.sw[data-v]')) b.classList.toggle('sel', +b.dataset.v === U.color);
+}
+function setColor(v){
+  U.color = v;
+  if(U.tool === 'eraser' || U.tool === 'picker') setTool('brush');
+  $('curSw').style.background = cssCol(v);
+  $('curSw').style.boxShadow = `0 0 16px ${cssCol(v, .5)}`;
+  $('curNo').textContent = v;
+  markSwatches(); saveSoon();
+}
+function addRecent(v){
+  if(U.recent[0] === v) return;
+  U.recent = [v, ...U.recent.filter(x => x !== v)].slice(0, 10);
+  renderRecent();
+}
+
+/* ---------- 이동 · 뒤집기 ---------- */
+const XFORM = {
+  up: (r, c) => [r - 1, c], down: (r, c) => [r + 1, c], left: (r, c) => [r, c - 1], right: (r, c) => [r, c + 1],
+  flipH: (r, c) => [r, 9 - c], flipV: (r, c) => [9 - r, c], rot: (r, c) => [c, 9 - r]
+};
+function xform(name){
+  if(U.playing) stopPlay();
+  const f = cur();
+  if(name === 'clear'){
+    if(!Object.keys(f.cells).length) return;
+    beginEdit(); f.cells = {}; changed(); return;
+  }
+  const fn = XFORM[name]; if(!fn) return;
+  beginEdit();
+  const n = {};
+  for(const [k, v] of Object.entries(f.cells)){
+    if(k[0] !== 'g'){ n[k] = v; continue; }
+    const [r, c] = rc(k), [r2, c2] = fn(r, c);
+    if(r2 >= 1 && r2 <= 8 && c2 >= 1 && c2 <= 8) n[gk(r2, c2)] = v;
+  }
+  f.cells = n; changed();
+}
+for(const b of document.querySelectorAll('[data-x]')) b.onclick = () => xform(b.dataset.x);
+
+/* ---------- 프레임 ---------- */
+function selectFrame(i){
+  if(i < 0 || i >= P.frames.length) return;
+  if(U.playing) stopPlay();
+  P.cur = i;
+  renderPad(); markThumbs(); updateLenUi(); renderFrameInfo(); saveSoon();
+}
+function addFrame(copy){
+  if(U.playing) stopPlay();
+  beginEdit();
+  const f = cur();
+  P.frames.splice(P.cur + 1, 0, {cells: copy ? {...f.cells} : {}, len: f.len});
+  P.cur++; changed();
+}
+function delFrame(){
+  if(U.playing) stopPlay();
+  beginEdit();
+  if(P.frames.length === 1){ P.frames[0].cells = {}; }
+  else { P.frames.splice(P.cur, 1); P.cur = Math.min(P.cur, P.frames.length - 1); }
+  changed();
+}
+function moveFrame(d){
+  const j = P.cur + d;
+  if(j < 0 || j >= P.frames.length) return;
+  if(U.playing) stopPlay();
+  beginEdit();
+  [P.frames[P.cur], P.frames[j]] = [P.frames[j], P.frames[P.cur]];
+  P.cur = j; changed();
+}
+$('btnAdd').onclick = () => addFrame(false);
+$('btnDup').onclick = () => addFrame(true);
+$('btnDel').onclick = delFrame;
+$('btnMoveL').onclick = () => moveFrame(-1);
+$('btnMoveR').onclick = () => moveFrame(1);
+
+function drawCells(cv, cells, withRing){
+  const ctx = cv.getContext('2d'), n = withRing ? 10 : 8, s = cv.width / n, off = withRing ? 0 : 1;
+  ctx.fillStyle = '#06070b'; ctx.fillRect(0, 0, cv.width, cv.height);
+  for(const [k, [r, c]] of POS){
+    if(!withRing && k[0] !== 'g') continue;
+    const v = cells[k];
+    ctx.fillStyle = v ? cssCol(v) : '#1a1f2a';
+    const x = (c - off) * s, y = (r - off) * s;
+    if(k[0] === 'm'){ ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, s * 0.3, 0, Math.PI * 2); ctx.fill(); }
+    else ctx.fillRect(x + s * 0.08, y + s * 0.08, s * 0.84, s * 0.84);
+  }
+}
+function renderTimeline(){
+  const strip = $('strip');
+  strip.innerHTML = '';
+  P.frames.forEach((f, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'thumb';
+    const cv = document.createElement('canvas'); cv.width = cv.height = 60;
+    drawCells(cv, f.cells, true);
+    const lab = document.createElement('span'); lab.textContent = (i + 1) + ' · ' + (typeof f.len === 'number' ? f.len + 'ms' : f.len);
+    b.append(cv, lab);
+    b.onclick = () => selectFrame(i);
+    strip.appendChild(b);
+  });
+  markThumbs(); renderFrameInfo();
+}
+function markThumbs(){
+  const ch = $('strip').children;
+  for(let i = 0; i < ch.length; i++){
+    ch[i].classList.toggle('cur', !U.playing && i === P.cur);
+    ch[i].classList.toggle('play', U.playing && i === U.playIdx);
+  }
+  // 타임라인 안에서만 가로로 스크롤 (페이지 전체는 움직이지 않게)
+  const strip = $('strip'), target = ch[U.playing ? U.playIdx : P.cur];
+  if(target){
+    const l = target.offsetLeft;
+    if(l < strip.scrollLeft) strip.scrollLeft = l - 4;
+    else if(l + target.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = l + target.offsetWidth - strip.clientWidth + 4;
+  }
+}
+function totalMs(){ return P.frames.reduce((a, f) => a + frameMs(f), 0); }
+function renderFrameInfo(){ $('frameInfo').textContent = t('frameInfo', {i: P.cur + 1, n: P.frames.length, s: (totalMs() / 1000).toFixed(2)}); }
+
+/* ---------- 프레임 길이 (박자 단위) ---------- */
+function buildLenSel(){
+  const s = $('lenSel'); s.innerHTML = '';
+  for(const v of [...LENS, 'ms']){ const o = document.createElement('option'); o.value = v; o.textContent = t('len_' + v); s.appendChild(o); }
+}
+function updateLenUi(){
+  const f = cur(); if(!f) return;
+  const isMs = typeof f.len === 'number';
+  $('lenSel').value = isMs ? 'ms' : f.len;
+  $('lenMs').style.display = isMs ? '' : 'none';
+  if(isMs) $('lenMs').value = f.len;
+  $('lenInfo').textContent = '= ' + Math.round(frameMs(f)) + ' ms';
+}
+$('lenSel').onchange = e => {
+  beginEdit();
+  const f = cur(), v = e.target.value;
+  f.len = v === 'ms' ? Math.round(frameMs(f)) : v;
+  changed();
+};
+$('lenMs').onchange = e => {
+  const v = Math.round(+e.target.value);
+  if(!(v >= 1)) { updateLenUi(); return; }
+  beginEdit(); cur().len = Math.min(60000, v); changed();
+};
+$('btnLenAll').onclick = () => { beginEdit(); const l = cur().len; for(const f of P.frames) f.len = l; changed(); };
+$('btnSpeedReset').onclick = () => {
+  if(!confirm(t('confirmSpeedReset'))) return;
+  beginEdit();
+  for(const f of P.frames) f.len = '1/8';
+  P.bpm = 120; $('bpm').value = 120;
+  changed();
+};
+$('bpm').onchange = e => {
+  const v = Math.round(+e.target.value);
+  P.bpm = (v >= 20 && v <= 400) ? v : P.bpm;
+  e.target.value = P.bpm;
+  retime(); updateLenUi(); updateCode(); renderFrameInfo(); saveSoon();
+};
+
+/* ---------- 재생 ---------- */
+function updatePlayBtn(){ $('btnPlay').textContent = U.playing ? t('stop') : t('play'); }
+function calcTimes(){
+  const times = [0];
+  let acc = 0;
+  for(const f of P.frames){ acc += frameMs(f); times.push(acc); }
+  return times;
+}
+// 재생 중에 프레임 길이나 BPM이 바뀌면 바로 새 속도로 이어서 재생
+function retime(){
+  if(!U.playing) return;
+  const i = Math.max(0, Math.min(U.playIdx, P.frames.length - 1));
+  U.times = calcTimes();
+  U.t0 = performance.now() - U.times[i];
+}
+function startPlay(){
+  U.times = calcTimes();
+  U.playing = true; U.playIdx = -1; U.t0 = performance.now();
+  updatePlayBtn();
+  U.raf = requestAnimationFrame(playStep);
+}
+function playStep(now){
+  if(!U.playing) return;
+  let el = now - U.t0;
+  const total = U.times[U.times.length - 1];
+  if(el >= total){
+    if(U.loop){ const n = Math.floor(el / total); U.t0 += n * total; el -= n * total; }
+    else { stopPlay(); return; }
+  }
+  let i = 0;
+  while(i < P.frames.length - 1 && el >= U.times[i + 1]) i++;
+  if(i !== U.playIdx){ U.playIdx = i; renderPad(); markThumbs(); }
+  U.raf = requestAnimationFrame(playStep);
+}
+function stopPlay(){
+  U.playing = false; cancelAnimationFrame(U.raf); U.playIdx = -1;
+  renderPad(); markThumbs(); updatePlayBtn();
+}
+function togglePlay(){ if(U.playing) stopPlay(); else startPlay(); }
+$('btnPlay').onclick = togglePlay;
+$('chkLoop').onchange = e => { U.loop = e.target.checked; saveSoon(); };
+$('chkOnion').onchange = e => { U.onion = e.target.checked; renderPad(); saveSoon(); };
+
+/* ---------- keyLED 코드 만들기 ---------- */
+// 앞 프레임과 비교해서 바뀐 칸만 o / f 로 쓰고, 프레임 길이는 d 로 씀
+function keyPos(k){ return k[0] === 'g' ? k.slice(1).replace(',', ' ') : 'mc ' + k.slice(1); }
+function keyOrder(k){ if(k[0] === 'g'){ const [r, c] = rc(k); return r * 10 + c; } return 1000 + (+k.slice(1)); }
+const sortKeys = ks => [...ks].sort((a, b) => keyOrder(a) - keyOrder(b));
+function genCode(proj){
+  const L = [];
+  const pushD = d => { if(d <= 0) return; const last = L[L.length - 1]; if(last && last.startsWith('d ')) L[L.length - 1] = 'd ' + (+last.slice(2) + d); else L.push('d ' + d); };
+  let prev = {}, acc = 0, accR = 0;
+  for(const f of proj.frames){
+    const keys = sortKeys(new Set([...Object.keys(prev), ...Object.keys(f.cells)]));
+    for(const k of keys) if(prev[k] && !f.cells[k]) L.push('f ' + keyPos(k));
+    for(const k of keys) if(f.cells[k] && prev[k] !== f.cells[k]) L.push('o ' + keyPos(k) + ' a ' + f.cells[k]);
+    acc += frameMs(f, proj.bpm);
+    const r = Math.round(acc); pushD(r - accR); accR = r;
+    prev = f.cells;
+  }
+  if(proj.endOff) for(const k of sortKeys(Object.keys(prev))) L.push('f ' + keyPos(k));
+  return L;
+}
+const fileName = tg => `${tg.c} ${tg.x} ${tg.y} ${tg.l}`;
+function updateCode(){
+  const lines = genCode(P);
+  $('code').value = lines.join('\n');
+  $('codeInfo').textContent = t('codeLines', {n: lines.length});
+  $('fileName').textContent = fileName(P.target);
+}
+function downloadText(name, text){
+  const blob = new Blob([text.replace(/\n/g, '\r\n') + '\r\n'], {type: 'application/octet-stream'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('btnCopy').onclick = async () => {
+  const txt = $('code').value;
+  try{ await navigator.clipboard.writeText(txt); }
+  catch(_){ const ta = $('code'); ta.select(); document.execCommand('copy'); }
+  const b = $('btnCopy'); b.textContent = t('copied');
+  setTimeout(() => { b.textContent = t('copy'); }, 1300);
+};
+$('btnDl').onclick = () => downloadText(fileName(P.target), $('code').value);
+$('chkEndOff').onchange = e => { P.endOff = e.target.checked; updateCode(); saveSoon(); };
+
+function buildTarget(){
+  for(const id of ['tgC', 'tgX', 'tgY']){
+    const s = $(id);
+    for(let i = 1; i <= 8; i++){ const o = document.createElement('option'); o.value = i; o.textContent = i; s.appendChild(o); }
+  }
+  const sync = () => {
+    $('tgC').value = P.target.c; $('tgX').value = P.target.x; $('tgY').value = P.target.y; $('tgL').value = P.target.l;
+  };
+  sync();
+  const read = () => {
+    P.target.c = +$('tgC').value; P.target.x = +$('tgX').value; P.target.y = +$('tgY').value;
+    const l = Math.round(+$('tgL').value); P.target.l = (l >= 1 && l <= 99) ? l : 1;
+    sync(); updateCode(); saveSoon();
+  };
+  for(const id of ['tgC', 'tgX', 'tgY', 'tgL']) $(id).onchange = read;
+}
+
+$('btnUndo').onclick = undo;
+$('btnRedo').onclick = redo;
+$('btnNew').onclick = () => {
+  if(!confirm(t('confirmNew'))) return;
+  if(U.playing) stopPlay();
+  beginEdit();
+  P.frames = [{cells: {}, len: cur().len}]; P.cur = 0;
+  P.parent = null; P.parentTitle = null;
+  changed();
+};
+
+/* ---------- 단축키 ---------- */
+document.addEventListener('keydown', e => {
+  if(PAGE !== 'create' || document.querySelector('dialog[open]')) return;
+  const tag = e.target.tagName;
+  if(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  const k = e.key, low = k.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if(mod && low === 'z'){ e.preventDefault(); if(e.shiftKey) redo(); else undo(); return; }
+  if(mod && low === 'y'){ e.preventDefault(); redo(); return; }
+  if(mod || e.altKey) return;
+  if(k === ' '){ e.preventDefault(); togglePlay(); return; }
+  if(k.startsWith('Arrow')){
+    e.preventDefault();
+    if(e.shiftKey){ xform({ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right'}[k]); return; }
+    if(k === 'ArrowLeft') selectFrame(P.cur - 1);
+    if(k === 'ArrowRight') selectFrame(P.cur + 1);
+    return;
+  }
+  const tools = {b: 'brush', e: 'eraser', g: 'fill', l: 'line', r: 'rect', i: 'picker'};
+  if(tools[low]){ setTool(tools[low]); return; }
+  if(low === 'n'){ addFrame(false); return; }
+  if(low === 'd'){ addFrame(true); return; }
+  if(k === 'Delete'){ delFrame(); return; }
+});
+// 버튼을 누른 뒤 스페이스가 그 버튼을 또 누르지 않도록
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#pg-create button'); if(b) b.blur(); });
+
+/* =====================================================================
+   실제 런치패드 (Web MIDI)
+   ===================================================================== */
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_MOBILE = IS_IOS || /Android/i.test(navigator.userAgent);
+// 카카오톡·네이버·인스타그램 같은 앱 안의 브라우저(WebView)는 MIDI 권한 창을 띄우지 못함
+const IN_APP = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|everytimeApp|DaumApps|; wv\)/i.test(navigator.userAgent);
+const M = { midi: null, out: null, dev: null, sysex: false, sent: new Map(), activeIn: null, activeInT: 0, lastReassert: 0, status: '', outLost: false,
+            manual: false, manualId: localStorage.getItem('litpad.midiOut') || '', manualModel: localStorage.getItem('litpad.midiModel') || '' };
+// 안드로이드 등에서는 포트 이름에 'Launchpad'가 없을 수 있어서 제조사(Novation/Focusrite)로도 알아봄
+const isLaunchpad = p => /launchpad|lppro|lpx|lpmini/i.test(p.name || '') || /novation|focusrite/i.test(p.manufacturer || '');
+const isOldPro = name => /launchpad pro/i.test(name || '') && !/mk3|lppromk3/i.test(name || '');
+const MODELS = {
+  x:     {model: 'Launchpad X', id: 0x0C, sysexLed: true, prog: [0x0C,0x0E,0x01], live: [0x0C,0x0E,0x00], bottom: null, left: false},
+  mini3: {model: 'Launchpad Mini MK3', id: 0x0D, sysexLed: true, prog: [0x0D,0x0E,0x01], live: [0x0D,0x0E,0x00], bottom: null, left: false},
+  pro3:  {model: 'Launchpad Pro MK3', id: 0x0E, sysexLed: true, prog: [0x0E,0x0E,0x01], live: [0x0E,0x0E,0x00], bottom: 100, left: true},
+  pro:   {model: 'Launchpad Pro', id: 0x10, sysexLed: false, rgb10: true, pre: [0x10,0x21,0x01], prog: [0x10,0x2C,0x03], live: [0x10,0x2C,0x00], bottom: 0, left: true}
+};
+const NO_MODEL = {model: null, id: null, sysexLed: false, prog: null, live: null, bottom: null, left: false};
+function detectAuto(name){
+  name = name || '';
+  if(/LPProMK3|Pro MK3/i.test(name)) return 'pro3';
+  if(/LPX|Launchpad X/i.test(name)) return 'x';
+  if(/LPMiniMK3|Mini MK3/i.test(name)) return 'mini3';
+  if(isOldPro(name)) return 'pro';
+  return null;
+}
+// 이름으로 모델을 모르면 사용자가 고른 모델을 씀
+function detectDev(name){
+  const k = detectAuto(name) || (MODELS[M.manualModel] ? M.manualModel : null);
+  return k ? MODELS[k] : NO_MODEL;
+}
+function pickOutput(ports){
+  const lp = ports.filter(isLaunchpad);
+  if(!lp.length) return null;
+  if(lp.every(p => isOldPro(p.name)))
+    return lp.find(p => /standalone|MIDIOUT2|MIDIIN2/i.test(p.name)) || lp.find(p => !/MIDIOUT|MIDIIN|DIN|Live Port/i.test(p.name)) || lp[0];
+  return lp.find(p => !/MIDIIN|MIDIOUT|DAW|DIN|Live Port/i.test(p.name) && !isOldPro(p.name)) || lp[0];
+}
+// 셀 키 -> 프로그래머 모드 번호
+function cellIndex(k){
+  if(k[0] === 'g'){ const [r, c] = rc(k); return (9 - r) * 10 + c; }
+  const n = +k.slice(1);
+  if(n >= 1 && n <= 8) return 90 + n;
+  if(n >= 9 && n <= 16) return (17 - n) * 10 + 9;
+  if(n >= 17 && n <= 24){ if(!M.dev || M.dev.bottom == null) return null; return M.dev.bottom + (25 - n); }
+  if(n >= 25 && n <= 32){ if(!M.dev || !M.dev.left) return null; return (n - 24) * 10; }
+  return null;
+}
+// 프로그래머 모드 번호 -> 셀 키
+function indexKey(idx, isCC){
+  const row = Math.floor(idx / 10), col = idx % 10;
+  if(!isCC) return (row >= 1 && row <= 8 && col >= 1 && col <= 8) ? gk(9 - row, col) : null;
+  if(idx >= 91 && idx <= 98) return 'm' + (idx - 90);
+  if(col === 9 && row >= 1 && row <= 8) return 'm' + (17 - row);
+  if(M.dev && M.dev.bottom != null && idx > M.dev.bottom && idx <= M.dev.bottom + 8) return 'm' + (25 - (idx - M.dev.bottom));
+  if(M.dev && M.dev.left && col === 0 && row >= 1 && row <= 8) return 'm' + (24 + row);
+  return null;
+}
+function sendLeds(list){
+  if(!M.out || !list.length) return;
+  try{
+    if(M.sysex && M.dev && M.dev.sysexLed){
+      for(let s = 0; s < list.length; s += 78){
+        const msg = [0xF0, 0x00, 0x20, 0x29, 0x02, M.dev.id, 0x03];
+        for(const [idx, , v] of list.slice(s, s + 78)) msg.push(0x00, idx, v);
+        msg.push(0xF7); M.out.send(msg);
+      }
+    } else if(M.sysex && M.dev && M.dev.rgb10){
+      const pal = [];
+      for(const [idx, , v] of list) pal.push(idx, v);
+      for(let s = 0; s < pal.length; s += 160) M.out.send([0xF0, 0x00, 0x20, 0x29, 0x02, 0x10, 0x0A, ...pal.slice(s, s + 160), 0xF7]);
+    } else {
+      for(const [idx, k, v] of list) M.out.send([k[0] === 'g' ? 0x90 : 0xB0, idx, v]);
+    }
+  }catch(err){ console.warn(err); }
+}
+function sendDevice(cells){
+  if(!M.out) return;
+  const list = [];
+  for(const k of POS.keys()){
+    const idx = cellIndex(k); if(idx == null) continue;
+    const v = cells[k] || 0;
+    if(M.sent.get(idx) !== v){ M.sent.set(idx, v); list.push([idx, k, v]); }
+  }
+  sendLeds(list);
+}
+function enterProgrammerMode(){
+  if(!M.sysex || !M.dev || !M.dev.prog || !M.out) return;
+  const sx = b => [0xF0, 0x00, 0x20, 0x29, 0x02, ...b, 0xF7];
+  const targets = isOldPro(M.out.name) ? [...M.midi.outputs.values()].filter(p => isOldPro(p.name)) : [M.out];
+  for(const p of targets){ try{ if(M.dev.pre) p.send(sx(M.dev.pre)); p.send(sx(M.dev.prog)); }catch(_){} }
+}
+function blankDevice(){
+  if(!M.out) return;
+  const list = [];
+  for(let r = 1; r <= 9; r++) for(let c = 1; c <= 9; c++) list.push([r * 10 + c, (r <= 8 && c <= 8) ? 'g' : 'm', 0]);
+  for(let i = 1; i <= 8; i++){ list.push([i, 'm', 0]); list.push([100 + i, 'm', 0]); list.push([i * 10, 'm', 0]); }
+  sendLeds(list);
+  M.sent = new Map();
+}
+function setMidiStatus(s){ M.status = s; updateMidiStatus(); }
+function updateMidiStatus(){
+  const el = $('midiStatus'), b = $('btnMidi');
+  b.textContent = (M.out && M.status === 'on') ? t('reconnect') : t('connect');
+  b.classList.toggle('on', !!(M.out && M.status === 'on'));
+  let txt = '', cls = 'mut';
+  if(M.status === 'on'){ txt = t('midiOn', {model: (M.dev && M.dev.model) || t('otherLp')}) + (M.sysex ? '' : t('midiNoSysex')); cls = M.sysex ? 'ok' : 'warn'; }
+  else if(M.status){
+    txt = t(M.status); cls = M.status === 'midiAsk' ? 'mut' : 'warn';
+    if((M.status === 'midiDenied' || M.status === 'midiInApp') && M.midiErr) txt += '  [' + M.midiErr + ']';
+  }
+  el.textContent = txt; el.className = cls;
+  renderPicker();
+}
+/* 기기 고르기 목록: 이름으로 런치패드를 못 찾았거나, 같은 이름 포트가 여러 개이거나, 모델을 모를 때 보여줌 */
+function renderPicker(){
+  const wrap = $('midiPick'), ps = $('midiPortSel'), ms = $('midiModelSel');
+  const outs = M.midi ? [...M.midi.outputs.values()] : [];
+  const names = outs.filter(isLaunchpad).map(p => p.name);
+  const dup = names.length !== new Set(names).size;
+  const unknownModel = !!(M.out && !detectAuto(M.out.name));
+  const showPort = outs.length > 0 && (M.manual || dup || unknownModel);
+  const showModel = outs.length > 0 && (unknownModel || (M.manual && !M.out));
+  wrap.style.display = (showPort || showModel) ? '' : 'none';
+  ps.style.display = showPort ? '' : 'none';
+  ms.style.display = showModel ? '' : 'none';
+  ps.innerHTML = '';
+  const o0 = document.createElement('option'); o0.value = ''; o0.textContent = t('pickPort'); ps.appendChild(o0);
+  outs.forEach((p, i) => {
+    const o = document.createElement('option'); o.value = p.id;
+    o.textContent = (p.name || ('MIDI ' + (i + 1))) + (p.manufacturer ? ' (' + p.manufacturer + ')' : '');
+    ps.appendChild(o);
+  });
+  ps.value = M.out ? M.out.id : (outs.some(p => p.id === M.manualId) ? M.manualId : '');
+  ms.innerHTML = '';
+  for(const [v, label] of [['', t('pickModel')], ['x', 'Launchpad X'], ['mini3', 'Launchpad Mini MK3'], ['pro3', 'Launchpad Pro MK3'], ['pro', 'Launchpad Pro (MK2)']]){
+    const o = document.createElement('option'); o.value = v; o.textContent = label; ms.appendChild(o);
+  }
+  ms.value = MODELS[M.manualModel] ? M.manualModel : '';
+}
+$('midiPortSel').onchange = e => {
+  M.manualId = e.target.value;
+  try{ localStorage.setItem('litpad.midiOut', M.manualId); }catch(_){}
+  if(!M.midi || !M.manualId) return;
+  const p = [...M.midi.outputs.values()].find(o => o.id === M.manualId);
+  if(!p) return;
+  if(M.out && M.out !== p) blankDevice();
+  useOutput(p);
+};
+$('midiModelSel').onchange = e => {
+  M.manualModel = e.target.value;
+  try{ localStorage.setItem('litpad.midiModel', M.manualModel); }catch(_){}
+  if(!M.out) { renderPicker(); return; }
+  M.dev = detectDev(M.out.name);
+  enterProgrammerMode(); blankDevice(); renderPad(); updateMidiStatus();
+};
+async function connectMidi(){
+  if(!navigator.requestMIDIAccess){
+    setMidiStatus(IS_IOS ? 'midiNoIOS' : IN_APP ? 'midiInApp' : !window.isSecureContext ? 'midiInsecure' : 'midiNoSupport');
+    return;
+  }
+  if(M.midi){ refreshPorts(); return; }
+  setMidiStatus('midiAsk');
+  M.midiErr = '';
+  try{ M.midi = await navigator.requestMIDIAccess({sysex: true}); M.sysex = true; }
+  catch(_){
+    try{ M.midi = await navigator.requestMIDIAccess(); M.sysex = false; }
+    catch(e2){
+      // 원인을 알 수 있게 브라우저가 준 오류 이름을 같이 보여줌
+      M.midiErr = e2 ? String(e2.name || '') + (e2.message ? ': ' + e2.message : '') : '';
+      setMidiStatus(IN_APP ? 'midiInApp' : 'midiDenied');
+      return;
+    }
+  }
+  M.midi.onstatechange = e => {
+    const op = e && e.port;
+    if(op && M.out && op.id === M.out.id){
+      if(op.state === 'disconnected') M.outLost = true;
+      else if(M.outLost){ M.outLost = false; M.out.open().then(() => { enterProgrammerMode(); M.sent = new Map(); renderPad(); }).catch(() => setMidiStatus('midiBusy')); }
+    }
+    refreshPorts();
+  };
+  refreshPorts();
+}
+function refreshPorts(){
+  if(!M.midi) return;
+  const outs = [...M.midi.outputs.values()];
+  // 이름·제조사로 런치패드를 못 찾았지만 MIDI 기기는 있으면 → 사용자가 목록에서 고름
+  M.manual = !outs.some(isLaunchpad) && outs.length > 0;
+  for(const p of M.midi.inputs.values()){
+    if(M.manual || isLaunchpad(p)){ p.onmidimessage = ev => onMidi(ev, p); p.open().catch(() => {}); }
+    else p.onmidimessage = null;
+  }
+  if(M.out && outs.includes(M.out) && M.out.state !== 'disconnected'){ setMidiStatus('on'); return; }
+  let p = M.manualId ? (outs.find(o => o.id === M.manualId) || null) : null;   // 전에 직접 고른 기기가 있으면 먼저
+  if(!p && !M.manual) p = pickOutput(outs);
+  if(!p){
+    M.out = null; M.dev = null;
+    setMidiStatus(M.manual ? 'midiPick' : (IS_MOBILE ? 'midiNoneMobile' : 'midiNone'));
+    return;
+  }
+  useOutput(p);
+}
+function useOutput(p){
+  M.out = p; M.dev = detectDev(p.name); M.sent = new Map(); M.activeIn = null;
+  updateMidiStatus();
+  p.open().then(() => { enterProgrammerMode(); blankDevice(); renderPad(); setMidiStatus('on'); }).catch(() => setMidiStatus('midiBusy'));
+}
+function onMidi(ev, port){
+  const [st, d1, d2] = ev.data;
+  const type = st & 0xF0;
+  if(type !== 0x90 && type !== 0xB0) return;
+  if(!(d2 > 0)) return;                                   // 누를 때만
+  const now = performance.now();
+  if(M.activeIn && port !== M.activeIn && now - M.activeInT < 1000) return;   // 같은 누름이 다른 포트로 또 들어오는 것 무시
+  M.activeIn = port; M.activeInT = now;
+  const isCC = type === 0xB0;
+  const key = indexKey(d1, isCC);
+  if(!key){
+    if(!isCC && now - M.lastReassert > 700){ M.lastReassert = now; enterProgrammerMode(); M.sent = new Map(); renderPad(); }
+    return;
+  }
+  devicePress(key);
+}
+function devicePress(key){
+  if(PAGE !== 'create') return;
+  if(U.playing) stopPlay();
+  beginEdit();
+  const c = cur().cells;
+  if(U.tool === 'eraser' || c[key] === U.color) delete c[key];
+  else { c[key] = U.color; addRecent(U.color); }
+  changed();
+}
+$('btnMidi').onclick = connectMidi;
+window.addEventListener('beforeunload', () => {
+  if(!M.out) return;
+  blankDevice();
+  if(M.sysex && M.dev && M.dev.live){ try{ M.out.send([0xF0, 0x00, 0x20, 0x29, 0x02, ...M.dev.live, 0xF7]); }catch(_){} }
+});
+
+/* =====================================================================
+   SHARE (화면만 · 샘플 LED)
+   ===================================================================== */
+function rng(seed){ let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function genRipple(){
+  const fr = [];
+  for(let k = 0; k <= 5; k++){
+    const cells = {};
+    for(let r = 1; r <= 8; r++) for(let c = 1; c <= 8; c++){
+      const d = Math.floor(Math.hypot(r - 4.5, c - 4.5));
+      if(d === k) cells[gk(r, c)] = 45; else if(d === k - 1) cells[gk(r, c)] = 46;
+    }
+    fr.push(cells);
+  }
+  return fr;
+}
+function genRain(){
+  const rand = rng(7), fr = [];
+  let drops = [];
+  for(let tt = 0; tt < 60; tt++){
+    if(tt < 18) drops.push({c: 1 + Math.floor(rand() * 8), r: 1});
+    const cells = {};
+    for(const d of drops) if(d.r - 1 >= 1 && d.r - 1 <= 8) cells[gk(d.r - 1, d.c)] = 38;
+    for(const d of drops) if(d.r >= 1 && d.r <= 8) cells[gk(d.r, d.c)] = 37;
+    fr.push(cells);
+    drops.forEach(d => d.r++);
+    drops = drops.filter(d => d.r - 1 <= 8);
+    if(tt >= 18 && !drops.length) break;
+  }
+  return fr;
+}
+function genBurst(){
+  const fr = [];
+  for(let k = 0; k <= 3; k++){
+    const cells = {};
+    for(let r = 1; r <= 8; r++) for(let c = 1; c <= 8; c++){
+      const rOut = r === 4 - k || r === 5 + k, cOut = c === 4 - k || c === 5 + k;
+      const rMid = r === 4 || r === 5, cMid = c === 4 || c === 5;
+      if(k === 0){ if(rMid && cMid) cells[gk(r, c)] = 3; continue; }
+      if((rMid && cOut) || (cMid && rOut)) cells[gk(r, c)] = 9;
+      else if(rOut && cOut) cells[gk(r, c)] = 5;
+    }
+    fr.push(cells);
+  }
+  return fr;
+}
+function genSweep(){
+  const cols = [5, 9, 13, 17, 21, 29, 33, 37, 41, 45, 49, 53, 57, 5, 9], fr = [];
+  for(let k = 0; k <= 14; k++){
+    const cells = {};
+    for(let r = 1; r <= 8; r++) for(let c = 1; c <= 8; c++) if(r + c - 2 <= k) cells[gk(r, c)] = cols[r + c - 2];
+    fr.push(cells);
+  }
+  for(let k = 0; k <= 14; k++){
+    const cells = {};
+    for(let r = 1; r <= 8; r++) for(let c = 1; c <= 8; c++) if(r + c - 2 > k) cells[gk(r, c)] = cols[r + c - 2];
+    fr.push(cells);
+  }
+  return fr;
+}
+function genSpiral(){
+  const order = [];
+  let top = 1, bot = 8, left = 1, right = 8;
+  while(top <= bot && left <= right){
+    for(let c = left; c <= right; c++) order.push([top, c]); top++;
+    for(let r = top; r <= bot; r++) order.push([r, right]); right--;
+    if(top <= bot){ for(let c = right; c >= left; c--) order.push([bot, c]); bot--; }
+    if(left <= right){ for(let r = bot; r >= top; r--) order.push([r, left]); left++; }
+  }
+  const cols = [21, 17, 13, 9, 5, 57, 53, 45], fr = [], cells = {};
+  for(let f = 0; f < 16; f++){
+    for(let j = 0; j < 4; j++){ const [r, c] = order[f * 4 + j]; cells[gk(r, c)] = cols[Math.floor(f / 2)]; }
+    fr.push({...cells});
+  }
+  return fr;
+}
+function genHeart(){
+  const bm = ['.XX..XX.', 'XXXXXXXX', 'XXXXXXXX', 'XXXXXXXX', '.XXXXXX.', '..XXXX..', '...XX...', '........'];
+  const heart = v => { const c = {}; bm.forEach((row, r) => [...row].forEach((ch, ci) => { if(ch === 'X') c[gk(r + 1, ci + 1)] = v; })); return c; };
+  return [heart(5), {}, heart(5), {}, heart(57), heart(57)];
+}
+function genText(){
+  const F = {L: ['100','100','100','100','111'], I: ['111','010','010','010','111'], T: ['111','010','010','010','010'],
+             P: ['110','101','110','100','100'], A: ['010','101','111','101','101'], D: ['110','101','101','101','110']};
+  const cols = [];
+  for(const ch of 'LITPAD'){
+    for(let x = 0; x < 3; x++) cols.push(F[ch].map(row => row[x] === '1'));
+    cols.push([false, false, false, false, false]);
+  }
+  const W = cols.length, fr = [];
+  for(let off = 8; off >= 2 - W; off--){
+    const cells = {};
+    cols.forEach((col, j) => { const c = off + j; if(c >= 1 && c <= 8) col.forEach((on, y) => { if(on) cells[gk(y + 2, c)] = 57; }); });
+    fr.push(cells);
+  }
+  return fr;
+}
+function genBars(){
+  const rand = rng(3), fr = [], h = [3, 5, 4, 6, 2, 5, 3, 4];
+  for(let f = 0; f < 16; f++){
+    const cells = {};
+    for(let c = 1; c <= 8; c++){
+      h[c - 1] = Math.max(1, Math.min(8, h[c - 1] + Math.round(rand() * 4 - 2)));
+      for(let r = 9 - h[c - 1]; r <= 8; r++) cells[gk(r, c)] = r <= 2 ? 5 : r <= 5 ? 13 : 21;
+    }
+    fr.push(cells);
+  }
+  return fr;
+}
+const SAMPLES = [
+  {id: 'ripple', title: {en: 'Center Ripple', ko: '가운데 물결'}, tags: ['ripple'], bpm: 120, len: '1/16', gen: genRipple},
+  {id: 'rain', title: {en: 'Neon Rain', ko: '네온 비'}, tags: ['rain'], bpm: 120, len: '1/16', gen: genRain},
+  {id: 'burst', title: {en: 'Cross Burst', ko: '십자 폭발'}, tags: ['explosion'], bpm: 120, len: '1/16', gen: genBurst},
+  {id: 'sweep', title: {en: 'Rainbow Sweep', ko: '무지개 쓸기'}, tags: ['sweep'], bpm: 120, len: '1/32', gen: genSweep},
+  {id: 'spiral', title: {en: 'Spiral In', ko: '소용돌이'}, tags: ['sweep', 'shape'], bpm: 120, len: '1/32', gen: genSpiral},
+  {id: 'heart', title: {en: 'Heartbeat', ko: '두근두근 하트'}, tags: ['shape'], bpm: 120, len: '1/8', gen: genHeart},
+  {id: 'text', title: {en: 'LITPAD Scroll', ko: 'LITPAD 글자 흐르기'}, tags: ['text'], bpm: 120, len: '1/16', gen: genText},
+  {id: 'bars', title: {en: 'Equalizer', ko: '이퀄라이저'}, tags: ['shape'], bpm: 120, len: '1/8', gen: genBars}
+];
+for(const s of SAMPLES) s.frames = s.gen().map(cells => ({cells, len: s.len}));
+
+const TAGS = ['ripple', 'rain', 'explosion', 'sweep', 'text', 'shape', 'other'];
+const PAGE_SIZE = 24;
+const COLS = 'id,user_id,author_name,title,description,tags,bpm,data,frame_count,duration_ms,parent_id,likes_count,downloads,created_at,official,hidden';
+const SH = { tag: 'all', sort: 'new', mine: false, cards: [], t0: 0, raf: 0, page: 0, done: false, token: 0, myLikes: new Set() };
+
+/* ================= 서버 연결 · 익명 사용자 · 개발자 =================
+   일반 사용자: 로그인 화면 없음. 올리기/좋아요/신고를 처음 할 때 이 브라우저용 익명 계정이 자동으로 생김
+   개발자: 주소 끝 #admin 에서 이메일·비밀번호로 로그인. 서버의 admins 명단에 있어야 개발자로 인정됨 */
+let SB = null, USER = null, IS_ADMIN = false;
+function initServer(){
+  if(!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) return;
+  try{
+    SB = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY,
+      {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: false}});
+  }catch(e){ console.warn(e); SB = null; return; }
+  SB.auth.onAuthStateChange((ev, session) => {
+    // 이 안에서 바로 다른 Supabase 호출을 하면 멈출 수 있어서 setTimeout으로 미룸
+    setTimeout(async () => {
+      const before = USER ? USER.id : null;
+      USER = session ? session.user : null;
+      const now = USER ? USER.id : null;
+      if(now === before && ev !== 'INITIAL_SESSION') return;
+      IS_ADMIN = false;
+      if(USER && !USER.is_anonymous){
+        const r = await SB.rpc('is_admin');
+        IS_ADMIN = r.data === true;
+      }
+      SH.myLikes.clear();
+      renderAuth();
+      if(PAGE === 'share') loadShare(true);
+    }, 0);
+  });
+}
+// 올리기·좋아요·신고 전에 호출: 계정이 없으면 익명 계정을 만듦
+async function ensureUser(){
+  if(!SB){ alert(t('noServer')); return false; }
+  if(USER) return true;
+  const {data, error} = await SB.auth.signInAnonymously();
+  if(error || !data || !data.user){ alert(t('anonFail') + ' ' + (error ? error.message : '')); return false; }
+  USER = data.user;
+  renderAuth();
+  return true;
+}
+async function signOut(){ if(SB) await SB.auth.signOut(); }
+function renderAuth(){
+  const box = $('authBox'); box.innerHTML = '';
+  $('mineWrap').style.display = USER ? '' : 'none';
+  if(!USER && SH.mine){ SH.mine = false; $('chkMine').checked = false; }
+  if(!SB || !IS_ADMIN) return;
+  const nm = document.createElement('span'); nm.className = 'badge'; nm.textContent = '✓ ' + t('devMode');
+  const rep = document.createElement('button'); rep.type = 'button'; rep.textContent = t('reportsBtn'); rep.onclick = openReports;
+  const out = document.createElement('button'); out.type = 'button'; out.textContent = t('logout'); out.onclick = signOut;
+  box.append(nm, rep, out);
+}
+
+/* ---------- 개발자 로그인 (#admin) ---------- */
+function openAdminLogin(){
+  $('adMsg').textContent = '';
+  if(!$('adminDlg').open) $('adminDlg').showModal();
+  if(!SB) $('adMsg').textContent = t('noServer');
+}
+async function adminLogin(){
+  if(!SB){ $('adMsg').textContent = t('noServer'); return; }
+  const email = $('adEmail').value.trim(), pw = $('adPw').value;
+  if(!email || !pw) return;
+  $('adMsg').textContent = t('loading');
+  const {error} = await SB.auth.signInWithPassword({email, password: pw});
+  if(error){ $('adMsg').textContent = t('adminFail'); return; }
+  const r = await SB.rpc('is_admin');
+  if(r.data !== true){ await SB.auth.signOut(); $('adMsg').textContent = t('notAdmin'); return; }
+  $('adPw').value = '';
+  $('adminDlg').close();
+}
+$('adLogin').onclick = adminLogin;
+$('adPw').addEventListener('keydown', e => { if(e.key === 'Enter') adminLogin(); });
+$('adCancel').onclick = () => $('adminDlg').close();
+$('adminDlg').addEventListener('close', () => {
+  if(location.hash === '#admin') history.replaceState(null, '', location.pathname + location.search + '#share');
+});
+
+/* ---------- 신고 목록 (개발자만) ---------- */
+async function openReports(){
+  const dlg = $('repDlg'), body = $('repBody');
+  body.textContent = t('loading');
+  if(!dlg.open) dlg.showModal();
+  const {data, error} = await SB.from('reports').select('id,reason,created_at,led_id,leds(title,hidden,author_name)')
+    .order('created_at', {ascending: false}).limit(100);
+  if(error){ body.textContent = t('fail') + ' ' + error.message; return; }
+  body.innerHTML = '';
+  if(!data.length){ body.textContent = t('noReports'); return; }
+  for(const r of data){
+    const led = r.leds || {};
+    const row = document.createElement('div'); row.className = 'repRow';
+    const b = document.createElement('b'); b.textContent = (led.title || '?') + (led.hidden ? '  (' + t('hiddenTag') + ')' : '');
+    const by = document.createElement('div'); by.className = 'mut small'; by.textContent = '@' + (led.author_name || '') + ' · ' + new Date(r.created_at).toLocaleString();
+    const reason = document.createElement('div'); reason.className = 'desc'; reason.textContent = r.reason || '-';
+    const acts = document.createElement('div'); acts.className = 'links';
+    const view = document.createElement('a'); view.href = '#led/' + r.led_id; view.textContent = t('detail'); view.onclick = () => dlg.close();
+    acts.append(view);
+    if(!led.hidden){
+      const hb = document.createElement('button'); hb.type = 'button'; hb.textContent = t('hide');
+      hb.onclick = async () => { const res = await SB.from('leds').update({hidden: true}).eq('id', r.led_id); if(res.error) alert(t('fail') + ' ' + res.error.message); openReports(); loadShare(true); };
+      acts.append(hb);
+    }
+    const dm = document.createElement('button'); dm.type = 'button'; dm.textContent = t('dismiss');
+    dm.onclick = async () => { const res = await SB.from('reports').delete().eq('id', r.id); if(res.error) alert(t('fail') + ' ' + res.error.message); openReports(); };
+    acts.append(dm);
+    row.append(b, by, reason, acts);
+    body.append(row);
+  }
+}
+$('repClose').onclick = () => $('repDlg').close();
+
+/* ================= 받은 데이터 검사 ================= */
+const KEY_RE = /^(g[1-8],[1-8]|m([1-9]|[12][0-9]|3[0-2]))$/;
+function sanitizeFrames(arr){
+  if(!Array.isArray(arr)) return [];
+  const out = [];
+  for(const f of arr.slice(0, 2000)){
+    if(!f || typeof f !== 'object') continue;
+    const cells = {};
+    if(f.cells && typeof f.cells === 'object'){
+      for(const [k, v] of Object.entries(f.cells)){
+        const n = Number(v);
+        if(KEY_RE.test(k) && Number.isInteger(n) && n >= 1 && n <= 127) cells[k] = n;
+      }
+    }
+    let len = f.len;
+    if(typeof len === 'number'){ len = Math.round(len); if(!(len >= 1 && len <= 60000)) len = '1/8'; }
+    else if(!LENS.includes(len)) len = '1/8';
+    out.push({cells, len});
+  }
+  return out;
+}
+function fromRow(r){
+  const frames = sanitizeFrames(r.data && r.data.frames);
+  return {
+    id: r.id, server: true, title: String(r.title || ''), desc: String(r.description || ''), author: String(r.author_name || ''),
+    tags: Array.isArray(r.tags) ? r.tags.filter(x => TAGS.includes(x)) : [],
+    bpm: (r.bpm >= 20 && r.bpm <= 400) ? r.bpm : 120,
+    frames: frames.length ? frames : [{cells: {}, len: '1/8'}],
+    likes: r.likes_count | 0, downloads: r.downloads | 0,
+    mine: !!(USER && r.user_id === USER.id), parent: r.parent_id || null,
+    official: r.official === true, hidden: r.hidden === true
+  };
+}
+function fromSample(s){
+  return {id: s.id, server: false, title: s.title[LANG], desc: '', author: '', tags: s.tags, bpm: s.bpm, frames: s.frames, likes: 0, downloads: 0, mine: false, parent: null, official: false, hidden: false};
+}
+
+/* ================= 공유 화면 ================= */
+function buildShareControls(){
+  const chips = $('chips'); chips.innerHTML = '';
+  for(const tg of ['all', ...TAGS]){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip' + (SH.tag === tg ? ' on' : ''); b.textContent = t('tag_' + tg);
+    b.onclick = () => { SH.tag = tg; buildShareControls(); loadShare(true); };
+    chips.appendChild(b);
+  }
+  const so = $('shSort'); so.innerHTML = '';
+  for(const [v, k] of [['new', 'sortNew'], ['popular', 'sortPop'], ['downloads', 'sortDl']]){
+    const o = document.createElement('option'); o.value = v; o.textContent = t(k); so.appendChild(o);
+  }
+  so.value = SH.sort;
+  renderAuth();
+}
+$('shSort').onchange = e => { SH.sort = e.target.value; loadShare(true); };
+let searchT = 0;
+$('shSearch').oninput = () => { clearTimeout(searchT); searchT = setTimeout(() => loadShare(true), 350); };
+$('chkMine').onchange = e => { SH.mine = e.target.checked; loadShare(true); };
+$('moreBtn').onclick = () => loadShare(false);
+function renderShare(){ loadShare(true); }
+
+function renderNotice(){
+  const n = $('shNotice');
+  if(SB) n.textContent = t('liveNote'); else n.innerHTML = t('sampleNote');
+}
+// 샘플 LED는 올라온 LED 아래에 항상 보여줌 ('내 LED'만 볼 때는 숨김)
+// noneYet: 서버에 아직 아무 LED도 없을 때 → 제목을 "첫 번째로 올려 보세요"로
+function renderSamples(show, noneYet){
+  const sec = $('sampleSec'), grid = $('sampleCards');
+  grid.innerHTML = '';
+  if(!show){ sec.style.display = 'none'; return 0; }
+  const q = $('shSearch').value.trim().toLowerCase();
+  const list = SAMPLES.filter(s => {
+    if(SH.tag !== 'all' && !s.tags.includes(SH.tag)) return false;
+    if(!q) return true;
+    const hay = [s.title.en, s.title.ko, ...s.tags, ...s.tags.map(tg => I18N.en['tag_' + tg]), ...s.tags.map(tg => I18N.ko['tag_' + tg])].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+  sec.style.display = list.length ? '' : 'none';
+  $('sampleTitle').textContent = noneYet ? t('firstUpload') : t('samplesTitle');
+  for(const s of list) grid.appendChild(makeCard(fromSample(s)));
+  return list.length;
+}
+async function loadShare(reset){
+  const token = ++SH.token;
+  if(reset){ SH.page = 0; SH.done = false; $('cards').innerHTML = ''; }
+  renderNotice();
+  $('shError').textContent = '';
+  if(!SB){
+    const n = renderSamples(true);
+    $('emptyMsg').style.display = n ? 'none' : '';
+    $('moreBtn').style.display = 'none';
+    return;
+  }
+  $('moreBtn').style.display = 'none';
+  $('shLoading').style.display = '';
+  const s = $('shSearch').value.trim();
+  let q = SB.from('leds').select(COLS);
+  if(!IS_ADMIN) q = q.eq('hidden', false);                      // 개발자는 숨긴 LED도 봄
+  if(SH.tag !== 'all') q = q.contains('tags', [SH.tag]);
+  if(s) q = q.ilike('title', '%' + s.replace(/[\\%_]/g, m => '\\' + m) + '%');
+  if(SH.mine && USER) q = q.eq('user_id', USER.id);
+  if(SH.sort === 'popular') q = q.order('likes_count', {ascending: false});
+  else if(SH.sort === 'downloads') q = q.order('downloads', {ascending: false});
+  q = q.order('created_at', {ascending: false}).range(SH.page * PAGE_SIZE, SH.page * PAGE_SIZE + PAGE_SIZE - 1);
+  const {data, error} = await q;
+  if(token !== SH.token) return;
+  $('shLoading').style.display = 'none';
+  if(error){
+    $('shError').textContent = t('loadFail') + ' (' + error.message + ')';
+    renderSamples(true);
+    return;
+  }
+  const rows = data || [];
+  if(USER && rows.length){
+    const r2 = await SB.from('likes').select('led_id').eq('user_id', USER.id).in('led_id', rows.map(r => r.id));
+    if(token !== SH.token) return;
+    for(const x of (r2.data || [])) SH.myLikes.add(x.led_id);
+  }
+  const grid = $('cards');
+  for(const r of rows) grid.appendChild(makeCard(fromRow(r)));
+  SH.page++;
+  SH.done = rows.length < PAGE_SIZE;
+  $('moreBtn').style.display = SH.done ? 'none' : '';
+  const empty = SH.page === 1 && !rows.length;
+  const filtered = SH.tag !== 'all' || !!s || SH.mine;
+  if(reset){                                  // '더 보기'로 이어 불러올 때는 샘플을 다시 그리지 않음
+    const n = renderSamples(!SH.mine, empty && !filtered);
+    $('emptyMsg').style.display = (empty && filtered && !n) ? '' : 'none';
+  }
+}
+
+function makeCard(it, big){
+  const card = document.createElement('div'); card.className = 'card';
+  const cv = document.createElement('canvas'); cv.width = cv.height = big ? 420 : 240;
+  const body = document.createElement('div'); body.className = 'cbody';
+  const title = document.createElement('b'); title.textContent = it.title;
+  const by = document.createElement('div'); by.className = 'mut small';
+  by.textContent = it.server ? '@' + it.author : t('byline');
+  if(it.official){ const bd = document.createElement('span'); bd.className = 'badge'; bd.textContent = '✓ ' + t('dev'); by.append(bd); }
+  body.append(title, by);
+  if(it.parent){
+    const rm = document.createElement('a'); rm.className = 'remix'; rm.href = '#led/' + it.parent; rm.textContent = '↻ ' + t('remix');
+    body.append(rm);
+  }
+  const tags = document.createElement('div'); tags.className = 'tags';
+  if(it.hidden){ const hs = document.createElement('span'); hs.className = 'tag hid'; hs.textContent = t('hiddenTag'); tags.appendChild(hs); }
+  for(const tg of it.tags){ const sp = document.createElement('span'); sp.className = 'tag'; sp.textContent = '#' + t('tag_' + tg); tags.appendChild(sp); }
+  body.append(tags);
+  if(big && it.desc){ const d = document.createElement('p'); d.className = 'desc'; d.textContent = it.desc; body.append(d); }
+  const total = it.frames.reduce((a, f) => a + frameMs(f, it.bpm), 0);
+  const info = document.createElement('div'); info.className = 'mut small';
+  const setInfo = () => { info.textContent = t('cardInfo', {n: it.frames.length, s: (total / 1000).toFixed(1)}) + (it.server ? '  ·  ⬇ ' + it.downloads : ''); };
+  setInfo();
+  body.append(info);
+
+  const btns = document.createElement('div'); btns.className = 'cbtns';
+  if(it.server){
+    const like = document.createElement('button'); like.type = 'button'; like.title = t('like');
+    const paint = () => { const on = SH.myLikes.has(it.id); like.className = 'like' + (on ? ' liked' : ''); like.textContent = (on ? '♥ ' : '♡ ') + it.likes; };
+    paint();
+    like.onclick = async () => {
+      if(like.disabled) return;
+      like.disabled = true;
+      try{
+        if(!(await ensureUser())) return;
+        const was = SH.myLikes.has(it.id);
+        const set = v => { if(v) SH.myLikes.add(it.id); else SH.myLikes.delete(it.id); it.likes = Math.max(0, it.likes + (v ? 1 : -1)); paint(); };
+        set(!was);
+        const {error} = was ? await SB.from('likes').delete().eq('led_id', it.id).eq('user_id', USER.id)
+                            : await SB.from('likes').insert({led_id: it.id});
+        if(error){ set(was); alert(t('fail') + ' ' + error.message); }
+      } finally { like.disabled = false; }
+    };
+    btns.append(like);
+  }
+  const open = document.createElement('button'); open.type = 'button'; open.className = 'open primary'; open.textContent = t('openCreate');
+  open.onclick = () => openInCreate(it);
+  const dl = document.createElement('button'); dl.type = 'button'; dl.textContent = '⬇'; dl.title = t('dl');
+  dl.onclick = () => {
+    downloadText('1 1 1 1', genCode({frames: it.frames, bpm: it.bpm, endOff: true}).join('\n'));
+    if(it.server && SB){ it.downloads++; setInfo(); SB.rpc('count_download', {led: it.id}).then(() => {}, () => {}); }
+  };
+  btns.append(open, dl);
+  if(it.server){
+    const ln = document.createElement('button'); ln.type = 'button'; ln.textContent = '🔗'; ln.title = t('link');
+    ln.onclick = async () => {
+      const url = location.origin + location.pathname + '#led/' + it.id;
+      try{ await navigator.clipboard.writeText(url); }catch(_){ prompt(t('link'), url); return; }
+      ln.textContent = '✓'; setTimeout(() => { ln.textContent = '🔗'; }, 1200);
+    };
+    btns.append(ln);
+  }
+  body.append(btns);
+
+  if(it.server){
+    const links = document.createElement('div'); links.className = 'links';
+    if(!big){
+      const more = document.createElement('a'); more.href = '#led/' + it.id; more.textContent = t('detail'); links.append(more);
+    }
+    if(!it.mine){
+      const rep = document.createElement('button'); rep.type = 'button'; rep.textContent = t('report');
+      rep.onclick = async () => {
+        const reason = prompt(t('reportReason'));
+        if(reason === null) return;
+        if(!(await ensureUser())) return;
+        const {error} = await SB.from('reports').insert({led_id: it.id, reason: reason.slice(0, 300)});
+        alert(error ? t('fail') + ' ' + error.message : t('reported'));
+      };
+      links.append(rep);
+    }
+    if(IS_ADMIN){
+      const hb = document.createElement('button'); hb.type = 'button'; hb.textContent = it.hidden ? t('unhide') : t('hide');
+      hb.onclick = async () => {
+        const {error} = await SB.from('leds').update({hidden: !it.hidden}).eq('id', it.id);
+        if(error){ alert(t('fail') + ' ' + error.message); return; }
+        if($('detailDlg').open) $('detailDlg').close();
+        loadShare(true);
+      };
+      links.append(hb);
+    }
+    if(it.mine || IS_ADMIN){
+      const del = document.createElement('button'); del.type = 'button'; del.textContent = t('del');
+      del.onclick = async () => {
+        if(!confirm(t('confirmDelete'))) return;
+        const {error} = await SB.from('leds').delete().eq('id', it.id);
+        if(error){ alert(t('fail') + ' ' + error.message); return; }
+        if($('detailDlg').open) $('detailDlg').close();
+        loadShare(true);
+      };
+      links.append(del);
+    }
+    body.append(links);
+  }
+
+  card.append(cv, body);
+  const times = [0]; let acc = 0;
+  for(const f of it.frames){ acc += frameMs(f, it.bpm); times.push(acc); }
+  SH.cards.push({frames: it.frames, cv, idx: -2, times});
+  return card;
+}
+function startShareAnim(){
+  cancelAnimationFrame(SH.raf);
+  SH.t0 = performance.now();
+  for(const c of SH.cards) c.idx = -2;
+  SH.raf = requestAnimationFrame(shareTick);
+}
+function shareTick(now){
+  if(PAGE !== 'share') return;
+  SH.cards = SH.cards.filter(c => c.cv.isConnected);
+  for(const c of SH.cards){
+    const total = c.times[c.times.length - 1] + 500;            // 끝나고 0.5초 쉬고 다시
+    const el = Math.max(0, now - SH.t0) % total;
+    let i = 0;
+    while(i < c.frames.length && el >= c.times[i + 1]) i++;
+    if(i !== c.idx){ c.idx = i; drawCells(c.cv, i < c.frames.length ? c.frames[i].cells : {}, false); }
+  }
+  SH.raf = requestAnimationFrame(shareTick);
+}
+function openInCreate(it){
+  const has = P.frames.some(f => Object.keys(f.cells).length);
+  if(has && !confirm(t('confirmReplace'))) return;
+  if(U.playing) stopPlay();
+  beginEdit();
+  P.frames = it.frames.map(f => ({cells: {...f.cells}, len: f.len}));
+  P.cur = 0; P.bpm = it.bpm; $('bpm').value = P.bpm;
+  P.parent = it.server ? it.id : null;
+  P.parentTitle = it.server ? it.title : null;
+  location.hash = '#create';
+  changed();
+}
+
+/* ---------- LED 하나 보기 (#led/아이디) ---------- */
+async function openDetail(id){
+  const dlg = $('detailDlg'), body = $('detailBody');
+  body.innerHTML = '';
+  if(!dlg.open) dlg.showModal();
+  if(!SB){ body.textContent = t('noServer'); return; }
+  if(!/^[0-9a-f-]{36}$/i.test(id)){ body.textContent = t('notFound'); return; }
+  body.textContent = t('loading');
+  const {data, error} = await SB.from('leds').select(COLS).eq('id', id).maybeSingle();
+  if(error || !data){ body.textContent = t('notFound'); return; }
+  if(USER){
+    const r = await SB.from('likes').select('led_id').eq('user_id', USER.id).eq('led_id', id);
+    if(r.data && r.data.length) SH.myLikes.add(id);
+  }
+  body.innerHTML = '';
+  body.append(makeCard(fromRow(data), true));
+}
+$('detailClose').onclick = () => $('detailDlg').close();
+$('detailDlg').addEventListener('close', () => {
+  $('detailBody').innerHTML = '';
+  if(location.hash.startsWith('#led/')) history.replaceState(null, '', location.pathname + location.search + '#share');
+});
+
+/* ---------- 올리기 ---------- */
+const UP_TAGS = new Set();
+function upMsg(text, cls){ const m = $('upMsg'); m.textContent = text; m.className = cls || ''; }
+function buildTagPick(){
+  const box = $('fTags'); box.innerHTML = '';
+  for(const tg of TAGS){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip' + (UP_TAGS.has(tg) ? ' on' : ''); b.textContent = t('tag_' + tg);
+    b.onclick = () => { if(UP_TAGS.has(tg)) UP_TAGS.delete(tg); else if(UP_TAGS.size < 6) UP_TAGS.add(tg); buildTagPick(); };
+    box.appendChild(b);
+  }
+}
+function openUpload(){
+  if(U.playing) stopPlay();
+  if(!SB){ alert(t('noServer')); return; }
+  if(!P.frames.some(f => Object.keys(f.cells).length)){ alert(t('emptyLed')); return; }
+  upMsg('');
+  $('upSend').disabled = false;
+  $('upRemix').textContent = P.parent ? '↻ ' + t('remixOf', {title: P.parentTitle || ''}) : '';
+  if(!$('fNick').value) $('fNick').value = localStorage.getItem('litpad.nick') || '';
+  buildTagPick();
+  if(!$('upDlg').open) $('upDlg').showModal();
+}
+async function sendUpload(){
+  const title = $('fTitle').value.trim(), nick = $('fNick').value.trim(), desc = $('fDesc').value.trim();
+  if(!title){ upMsg(t('needTitle'), 'bad'); return; }
+  if(!nick){ upMsg(t('needNick'), 'bad'); return; }
+  if(!$('fOwn').checked){ upMsg(t('needOwn'), 'bad'); return; }
+  const data = {v: 1, frames: P.frames};
+  if(P.frames.length > 2000 || JSON.stringify(data).length > 290000){ upMsg(t('tooBig'), 'bad'); return; }
+  localStorage.setItem('litpad.nick', nick);
+  $('upSend').disabled = true; upMsg(t('uploading'));
+  try{
+    if(!(await ensureUser())){ upMsg(''); return; }
+    const payload = {title, description: desc, tags: [...UP_TAGS], author_name: nick, bpm: P.bpm, data,
+                     frame_count: P.frames.length, duration_ms: Math.round(totalMs()), parent_id: P.parent || null};
+    let res = await SB.from('leds').insert(payload).select('id').single();
+    if(res.error && payload.parent_id && res.error.code === '23503'){   // 원작이 삭제된 경우: 원작 표시 없이 다시 올림
+      payload.parent_id = null;
+      res = await SB.from('leds').insert(payload).select('id').single();
+    }
+    if(res.error){
+      const m = res.error.message || '';
+      upMsg(/rate_limit/.test(m) ? t('rateLimit') : /reserved_name/.test(m) ? t('reservedName') : t('fail') + ' ' + m, 'bad');
+      return;
+    }
+    $('upDlg').close();
+    $('fTitle').value = ''; $('fDesc').value = ''; $('fOwn').checked = false; UP_TAGS.clear();
+    location.hash = '#led/' + res.data.id;
+  } finally { $('upSend').disabled = false; }
+}
+$('btnShareUp').onclick = openUpload;
+$('upCancel').onclick = () => $('upDlg').close();
+$('upSend').onclick = sendUpload;
+
+/* ================= 시작 ================= */
+loadSaved();
+initServer();
+buildHomeBg();
+buildPad();
+buildPalette();
+buildTarget();
+buildLenSel();
+$('bpm').value = P.bpm;
+$('chkLoop').checked = U.loop;
+$('chkOnion').checked = U.onion;
+$('chkEndOff').checked = P.endOff;
+setTool(U.tool);
+setColor(U.color);
+renderRecent();
+applyLang();
+changed();
+route();
+</script>
+</body>
+</html>
