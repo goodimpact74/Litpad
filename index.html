@@ -100,6 +100,10 @@ a{color:inherit}
 .thumb canvas{width:56px;height:56px;border-radius:6px;display:block}
 .thumb.cur{border-color:var(--acc);color:var(--text);box-shadow:0 0 0 1px var(--acc)}
 .thumb.play{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2)}
+.thumb{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#strip.sorting .thumb{transition:transform .15s ease}
+#strip.sorting .thumb.dragging{opacity:.25;transition:none}
+.thumb-ghost{position:fixed;z-index:9999;pointer-events:none;margin:0;transform:scale(1.1);box-shadow:0 8px 24px rgba(0,0,0,.5);border-color:var(--acc);color:var(--text);opacity:.95}
 
 /* ---------- Share ---------- */
 .swrap{padding:14px;max-width:1200px;margin:0 auto}
@@ -412,7 +416,7 @@ const I18N = {
   flipH: 'Flip left ↔ right', flipV: 'Flip top ↕ bottom', rotate: 'Rotate 90°', clearFrame: 'Clear this frame',
   onion: 'Onion skin (show previous frame faintly)',
   play: '▶ Play  (Space)', stop: '■ Stop  (Space)', loop: 'Loop',
-  hint: 'Left-click / drag: paint · Right-click: erase · ←/→: change frame · N: new frame · D: duplicate · Pads pressed on a connected Launchpad paint too.',
+  hint: 'Left-click / drag: paint · Right-click: erase · ←/→: change frame · N: new frame · D: duplicate · Press and hold a frame, then drag: reorder · Pads pressed on a connected Launchpad paint too.',
   colorTitle: 'Color', colorNo: 'Color #', colorHelp: 'The same numbers Unitor uses (a 0–127).', quick: 'Quick colors', recent: 'Recent',
   targetTitle: 'Target pad', chain: 'Chain', row: 'Row', col: 'Col', repeat: 'Repeat', fileNameLabel: 'keyLED file name:',
   codeTitle: 'keyLED code', codeLines: '{n} lines written for you, nothing to type.', endOff: 'Turn everything off at the end',
@@ -480,7 +484,7 @@ const I18N = {
   flipH: '좌우 뒤집기', flipV: '위아래 뒤집기', rotate: '90° 돌리기', clearFrame: '이 프레임 지우기',
   onion: '어니언 스킨 (이전 프레임을 흐리게 보기)',
   play: '▶ 재생  (Space)', stop: '■ 정지  (Space)', loop: '반복',
-  hint: '왼쪽 클릭·드래그: 칠하기 · 오른쪽 클릭: 지우기 · ←/→: 프레임 이동 · N: 새 프레임 · D: 복제 · 연결한 런치패드의 패드를 눌러도 칠해져요.',
+  hint: '왼쪽 클릭·드래그: 칠하기 · 오른쪽 클릭: 지우기 · ←/→: 프레임 이동 · N: 새 프레임 · D: 복제 · 프레임 꾹 누르고 끌기: 순서 바꾸기 · 연결한 런치패드의 패드를 눌러도 칠해져요.',
   colorTitle: '색', colorNo: '색 번호', colorHelp: 'Unitor와 같은 번호예요 (a 0~127).', quick: '자주 쓰는 색', recent: '최근 쓴 색',
   targetTitle: '이 LED를 넣을 패드', chain: '체인', row: '줄', col: '칸', repeat: '반복', fileNameLabel: 'keyLED 파일 이름:',
   codeTitle: 'keyLED 코드', codeLines: '코드 {n}줄을 자동으로 만들었어요. 직접 칠 필요가 없어요.', endOff: '끝나면 모두 끄기',
@@ -957,11 +961,110 @@ function renderTimeline(){
     drawCells(cv, f.cells, true);
     const lab = document.createElement('span'); lab.textContent = (i + 1) + ' · ' + (typeof f.len === 'number' ? f.len + 'ms' : f.len);
     b.append(cv, lab);
-    b.onclick = () => selectFrame(i);
+    b.onclick = () => { if(DR.justDropped) return; selectFrame(i); };
+    b.addEventListener('pointerdown', e => dragPress(e, b, i));
     strip.appendChild(b);
   });
   markThumbs(); renderFrameInfo();
 }
+
+/* ---------- 프레임 꾹 눌러서 순서 바꾸기 ---------- */
+const DR = {timer: 0, on: false, from: -1, to: -1, el: null, ghost: null, id: null, sx: 0, sy: 0, x: 0, y: 0, dx: 0, dy: 0, raf: 0, justDropped: false};
+const HOLD_MS = 350, SLOP = 8;
+function dragPress(e, b, i){
+  if(e.button !== 0 || DR.on || DR.timer) return;
+  DR.id = e.pointerId; DR.el = b; DR.from = DR.to = i;
+  DR.sx = DR.x = e.clientX; DR.sy = DR.y = e.clientY;
+  DR.timer = setTimeout(dragStart, HOLD_MS);
+  window.addEventListener('pointermove', dragMove);
+  window.addEventListener('pointerup', dragEnd);
+  window.addEventListener('pointercancel', dragEnd);
+}
+function dragStart(){
+  DR.timer = 0;
+  if(U.playing) stopPlay();
+  const b = DR.el, r = b.getBoundingClientRect(), strip = $('strip');
+  DR.on = true;
+  DR.dx = DR.x - r.left; DR.dy = DR.y - r.top;
+  const g = b.cloneNode(true);
+  g.classList.remove('cur', 'play'); g.classList.add('thumb-ghost');
+  g.querySelector('canvas').getContext('2d').drawImage(b.querySelector('canvas'), 0, 0);
+  g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+  document.body.appendChild(g); DR.ghost = g;
+  strip.classList.add('sorting'); b.classList.add('dragging');
+  if(navigator.vibrate) navigator.vibrate(15);
+  placeGhost();
+  DR.raf = requestAnimationFrame(dragTick);
+}
+function placeGhost(){ DR.ghost.style.left = (DR.x - DR.dx) + 'px'; DR.ghost.style.top = (DR.y - DR.dy) + 'px'; }
+function dragMove(e){
+  if(e.pointerId !== DR.id) return;
+  DR.x = e.clientX; DR.y = e.clientY;
+  if(!DR.on){
+    // 꾹 누르기 전에 움직이면 일반 스크롤로 취급
+    if(Math.hypot(DR.x - DR.sx, DR.y - DR.sy) > SLOP) dragReset();
+    return;
+  }
+  e.preventDefault();
+  placeGhost(); dragTarget();
+}
+// 손가락 위치에 맞춰 들어갈 자리를 계산하고, 다른 프레임들을 옆으로 밀어줌
+function dragTarget(){
+  const strip = $('strip'), ch = strip.children, sr = strip.getBoundingClientRect();
+  const px = DR.x - sr.left + strip.scrollLeft;
+  let to = 0;
+  for(let j = 0; j < ch.length; j++){
+    if(j === DR.from) continue;
+    if(ch[j].offsetLeft + ch[j].offsetWidth / 2 < px) to++;
+  }
+  if(to === DR.to) return;
+  DR.to = to;
+  const step = DR.el.offsetWidth + 8;
+  for(let j = 0; j < ch.length; j++){
+    let s = 0;
+    if(DR.from < to && j > DR.from && j <= to) s = -step;
+    else if(DR.from > to && j >= to && j < DR.from) s = step;
+    ch[j].style.transform = s ? 'translateX(' + s + 'px)' : '';
+  }
+}
+// 가장자리로 끌면 타임라인이 자동으로 스크롤
+function dragTick(){
+  if(!DR.on) return;
+  const strip = $('strip'), sr = strip.getBoundingClientRect(), edge = 40;
+  let v = 0;
+  if(DR.x < sr.left + edge) v = -Math.ceil((sr.left + edge - DR.x) / 4);
+  else if(DR.x > sr.right - edge) v = Math.ceil((DR.x - (sr.right - edge)) / 4);
+  if(v){ strip.scrollLeft += Math.max(-20, Math.min(20, v)); dragTarget(); }
+  DR.raf = requestAnimationFrame(dragTick);
+}
+function dragEnd(e){
+  if(e.pointerId !== DR.id) return;
+  const wasOn = DR.on, from = DR.from, to = DR.to, cancelled = e.type === 'pointercancel';
+  dragReset();
+  if(!wasOn) return;
+  // 드래그 직후 따라오는 click 이 프레임 선택을 하지 않도록 막음
+  DR.justDropped = true; setTimeout(() => { DR.justDropped = false; }, 0);
+  if(cancelled || from === to){ selectFrame(from); return; }
+  beginEdit();
+  const [f] = P.frames.splice(from, 1);
+  P.frames.splice(to, 0, f);
+  P.cur = to; changed();
+}
+function dragReset(){
+  clearTimeout(DR.timer); DR.timer = 0;
+  cancelAnimationFrame(DR.raf);
+  window.removeEventListener('pointermove', dragMove);
+  window.removeEventListener('pointerup', dragEnd);
+  window.removeEventListener('pointercancel', dragEnd);
+  if(DR.ghost) DR.ghost.remove();
+  const strip = $('strip');
+  strip.classList.remove('sorting');
+  for(const c of strip.children){ c.style.transform = ''; c.classList.remove('dragging'); }
+  DR.on = false; DR.ghost = null; DR.el = null; DR.id = null;
+}
+// 끄는 동안에는 화면이 스크롤되지 않게 (터치)
+$('strip').addEventListener('touchmove', e => { if(DR.on) e.preventDefault(); }, {passive: false});
+$('strip').addEventListener('contextmenu', e => { if(DR.timer || DR.on) e.preventDefault(); });
 function markThumbs(){
   const ch = $('strip').children;
   for(let i = 0; i < ch.length; i++){
