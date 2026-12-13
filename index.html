@@ -92,6 +92,10 @@ a{color:inherit}
 #fileName{font-family:Consolas,monospace;background:#0d1017;border:1px solid var(--line);border-radius:6px;padding:2px 8px}
 #code{width:100%;height:190px;background:#07080c;border:1px solid var(--line);border-radius:8px;padding:8px;font-family:Consolas,monospace;font-size:13px;resize:vertical}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#code.dirty{border-color:var(--warn)}
+#code.drop{border-color:var(--acc);border-style:dashed}
+#codeMsg{margin:4px 0 2px}
+#codeMsg:empty{display:none}
 .timeline{margin:0 12px 16px}
 .tlbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 #frameInfo{margin-left:auto;font-size:13px}
@@ -260,11 +264,21 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
       <div class="panel">
         <h4 data-i="codeTitle"></h4>
         <div class="mut small" id="codeInfo" style="margin-bottom:6px"></div>
-        <textarea id="code" readonly spellcheck="false"></textarea>
+        <textarea id="code" spellcheck="false" data-ip="codePh"></textarea>
+        <div id="codeMsg" class="small"></div>
+        <div class="row" id="codeEditRow" style="display:none;margin:4px 0">
+          <button id="btnCodeApply" type="button" class="primary" data-i="codeApply"></button>
+          <button id="btnCodeDiscard" type="button" data-i="codeDiscard"></button>
+        </div>
         <label class="small" style="display:flex;gap:6px;margin:6px 0"><input type="checkbox" id="chkEndOff" checked> <span data-i="endOff"></span></label>
         <div class="row">
           <button id="btnCopy" type="button" class="primary" data-i="copy"></button>
           <button id="btnDl" type="button" data-i="download"></button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button id="btnCodeLoad" type="button" data-i="codeLoad"></button>
+          <button id="btnCodeClear" type="button" data-i="codeClear"></button>
+          <input id="codeFile" type="file" style="display:none">
         </div>
       </div>
     </aside>
@@ -402,6 +416,7 @@ const I18N = {
     '<b>Speed</b>: set how fast it plays with <b>Overall speed (BPM)</b> and <b>This frame speed</b>.',
     '<b>Target pad</b>: choose chain, row and column on the right. This sets the keyLED file name.',
     '<b>Download</b>: press <b>Download keyLED file</b> and add it to your unipack\'s keyLED folder in <b>Unitor</b>.',
+    '<b>Edit code</b>: you can edit the keyLED code directly, clear it and paste other code, or open a keyLED file with <b>📂 Open keyLED file</b>. Press <b>Apply to pad</b> to see it on the pad.',
     '<b>Share</b>: browse and download LEDs made by others, or upload yours with <b>⬆ Share</b>.'
   ],
   howVideo: 'Video guides are on our YouTube channel:',
@@ -419,7 +434,9 @@ const I18N = {
   hint: 'Left-click / drag: paint · Right-click: erase · ←/→: change frame · N: new frame · D: duplicate · Press and hold a frame, then drag: reorder · Pads pressed on a connected Launchpad paint too.',
   colorTitle: 'Color', colorNo: 'Color #', colorHelp: 'The same numbers Unitor uses (a 0–127).', quick: 'Quick colors', recent: 'Recent',
   targetTitle: 'Target pad', chain: 'Chain', row: 'Row', col: 'Col', repeat: 'Repeat', fileNameLabel: 'keyLED file name:',
-  codeTitle: 'keyLED code', codeLines: '{n} lines written for you, nothing to type.', endOff: 'Turn everything off at the end',
+  codeTitle: 'keyLED code', codeLines: '{n} lines written for you. You can also edit it or paste your own code.',
+  codePh: 'Paste keyLED code here, then press Apply to pad.', codeApply: 'Apply to pad', codeDiscard: 'Discard edits', codeLoad: '📂 Open keyLED file', codeClear: 'Clear all',
+  codeDirty: 'Code edited. Press <b>Apply to pad</b> to update the pad (Ctrl+Enter).', codeNone: 'No keyLED commands found. Check the code.', codeApplied: 'Applied: {n} frames.', codeSkipped: 'Skipped {n} line(s) that could not be read (line {lines}).', codeLoaded: 'Opened "{f}": {n} frames.', codeReadFail: 'Could not read the file.', endOff: 'Turn everything off at the end',
   copy: 'Copy code', copied: 'Copied!', download: 'Download keyLED file',
   framesTitle: 'Frames', addFrame: '+ New (N)', dupFrame: 'Duplicate (D)', delFrame: 'Delete', moveL: 'Move frame left', moveR: 'Move frame right',
   frameLen: 'This frame speed', applyAll: 'Apply to all frames',
@@ -470,6 +487,7 @@ const I18N = {
     '<b>속도</b>: <b>전체 속도(BPM)</b>와 <b>이 프레임 속도</b>로 빠르기를 정해요.',
     '<b>넣을 패드</b>: 오른쪽 <b>이 LED를 넣을 패드</b>에서 체인·줄·칸을 고르면 keyLED 파일 이름이 정해져요.',
     '<b>받기</b>: <b>keyLED 파일 받기</b>를 눌러 내려받고, <b>유니터</b>에서 유니팩의 keyLED 폴더에 넣어요.',
+    '<b>코드 고치기</b>: keyLED 코드를 직접 고치거나, <b>모두 지우기</b> 후 다른 코드를 붙여넣거나, <b>📂 keyLED 파일 불러오기</b>로 파일을 열 수 있어요. <b>패드에 적용</b>을 누르면 패드에 보여요.',
     '<b>함께 공유하기</b>: 다른 사람이 만든 LED를 구경하고 내려받거나, <b>⬆ 공유하기</b>로 내 LED를 올려요.'
   ],
   howVideo: '영상으로 된 설명은 유튜브 채널에서 볼 수 있어요:',
@@ -487,7 +505,9 @@ const I18N = {
   hint: '왼쪽 클릭·드래그: 칠하기 · 오른쪽 클릭: 지우기 · ←/→: 프레임 이동 · N: 새 프레임 · D: 복제 · 프레임 꾹 누르고 끌기: 순서 바꾸기 · 연결한 런치패드의 패드를 눌러도 칠해져요.',
   colorTitle: '색', colorNo: '색 번호', colorHelp: 'Unitor와 같은 번호예요 (a 0~127).', quick: '자주 쓰는 색', recent: '최근 쓴 색',
   targetTitle: '이 LED를 넣을 패드', chain: '체인', row: '줄', col: '칸', repeat: '반복', fileNameLabel: 'keyLED 파일 이름:',
-  codeTitle: 'keyLED 코드', codeLines: '코드 {n}줄을 자동으로 만들었어요. 직접 칠 필요가 없어요.', endOff: '끝나면 모두 끄기',
+  codeTitle: 'keyLED 코드', codeLines: '코드 {n}줄을 자동으로 만들었어요. 직접 고치거나 다른 코드를 붙여넣을 수도 있어요.',
+  codePh: 'keyLED 코드를 여기에 붙여넣고 [패드에 적용]을 누르세요.', codeApply: '패드에 적용', codeDiscard: '고친 내용 취소', codeLoad: '📂 keyLED 파일 불러오기', codeClear: '모두 지우기',
+  codeDirty: '코드를 고쳤어요. <b>패드에 적용</b>을 눌러야 패드에 반영돼요. (Ctrl+Enter)', codeNone: '읽을 수 있는 keyLED 코드가 없어요. 코드를 확인해 주세요.', codeApplied: '적용했어요: 프레임 {n}개', codeSkipped: '읽지 못한 {n}줄은 건너뛰었어요. ({lines}번째 줄)', codeLoaded: '"{f}" 파일을 불러왔어요: 프레임 {n}개', codeReadFail: '파일을 읽지 못했어요.', endOff: '끝나면 모두 끄기',
   copy: '코드 복사', copied: '복사했어요!', download: 'keyLED 파일 받기',
   framesTitle: '프레임', addFrame: '+ 새 프레임 (N)', dupFrame: '복제 (D)', delFrame: '삭제', moveL: '프레임을 왼쪽으로', moveR: '프레임을 오른쪽으로',
   frameLen: '이 프레임 속도', applyAll: '모든 프레임에 적용',
@@ -619,6 +639,8 @@ const LENS = ['1/1', '1/2', '1/4', '1/8', '1/16', '1/32'];
 const P = { frames: [{cells: {}, len: '1/8'}], cur: 0, bpm: 120, target: {c: 1, x: 1, y: 1, l: 1}, endOff: true, parent: null, parentTitle: null };
 const U = { tool: 'brush', color: 5, recent: [5, 21, 45, 13], onion: true, loop: true, playing: false, playIdx: -1, t0: 0, times: [], raf: 0 };
 const H = { undo: [], redo: [], keepRedo: null };
+// CODE.dirty: 사용자가 코드 칸을 고쳤고 아직 패드에 적용하지 않음 (이때는 자동 코드로 덮어쓰지 않음)
+const CODE = { dirty: false, msg: null };
 
 const cur = () => P.frames[P.cur];
 function frameMs(f, bpm){
@@ -665,7 +687,7 @@ function loadSaved(){
 
 /* ---------- 되돌리기 ---------- */
 const snap = () => JSON.stringify({frames: P.frames, cur: P.cur});
-function beginEdit(){ H.keepRedo = H.redo; H.undo.push(snap()); if(H.undo.length > 200) H.undo.shift(); H.redo = []; }
+function beginEdit(){ CODE.msg = null; H.keepRedo = H.redo; H.undo.push(snap()); if(H.undo.length > 200) H.undo.shift(); H.redo = []; }
 function cancelEdit(){ H.undo.pop(); H.redo = H.keepRedo || []; }
 function restore(s){ const o = JSON.parse(s); P.frames = o.frames; P.cur = Math.min(o.cur, P.frames.length - 1); changed(); }
 function undo(){ if(U.playing) stopPlay(); if(!H.undo.length) return; H.redo.push(snap()); restore(H.undo.pop()); }
@@ -1187,9 +1209,10 @@ function genCode(proj){
 const fileName = tg => `${tg.c} ${tg.x} ${tg.y} ${tg.l}`;
 function updateCode(){
   const lines = genCode(P);
-  $('code').value = lines.join('\n');
+  if(!CODE.dirty) $('code').value = lines.join('\n');
   $('codeInfo').textContent = t('codeLines', {n: lines.length});
   $('fileName').textContent = fileName(P.target);
+  renderCodeMsg();
 }
 function downloadText(name, text){
   const blob = new Blob([text.replace(/\n/g, '\r\n') + '\r\n'], {type: 'application/octet-stream'});
@@ -1207,6 +1230,145 @@ $('btnCopy').onclick = async () => {
 };
 $('btnDl').onclick = () => downloadText(fileName(P.target), $('code').value);
 $('chkEndOff').onchange = e => { P.endOff = e.target.checked; updateCode(); saveSoon(); };
+
+/* ---------- keyLED 코드 고치기 · 붙여넣기 · 파일 불러오기 ---------- */
+function renderCodeMsg(){
+  const box = $('codeMsg');
+  $('code').classList.toggle('dirty', CODE.dirty);
+  $('codeEditRow').style.display = CODE.dirty ? '' : 'none';
+  if(CODE.dirty && !CODE.msg){ box.className = 'small warn'; box.innerHTML = t('codeDirty'); return; }
+  if(!CODE.msg){ box.className = 'small'; box.textContent = ''; return; }
+  box.className = 'small ' + CODE.msg.cls;
+  box.textContent = CODE.msg.parts.map(([k, v]) => t(k, v)).join(' ');
+}
+function setCodeMsg(cls, parts){ CODE.msg = parts ? {cls, parts} : null; renderCodeMsg(); }
+function nearestColor(hex){
+  const r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b = parseInt(hex.slice(4, 6), 16);
+  let best = 3, bd = Infinity;
+  for(let v = 1; v < 128; v++){
+    const p = PALETTE[v], d = (p[0] - r) ** 2 + (p[1] - g) ** 2 + (p[2] - b) ** 2;
+    if(d < bd){ bd = d; best = v; }
+  }
+  return best;
+}
+// 박자 길이와 거의 같으면(±1ms) 박자 단위로, 아니면 ms 숫자로
+function msToLen(ms, bpm){
+  for(const l of LENS) if(Math.abs(frameMs({len: l}, bpm) - ms) <= 1) return l;
+  return ms;
+}
+// keyLED 글을 프레임으로 바꿈. 'd'(기다리기)가 나올 때마다 그때까지 켜진 상태가 프레임 하나가 됨.
+// 읽는 명령: o/on (줄 칸 | mc n | l) [a|auto 색번호] [RRGGBB], f/off, d/delay. '//' 뒤는 주석.
+function parseKeyLED(text, bpm){
+  const st = {}, raw = [], bad = [];
+  let dirty = false;
+  const posOf = (tok, i) => {
+    const a = (tok[i] || '').toLowerCase();
+    if(a === 'mc'){ const n = Number(tok[i + 1]); return (Number.isInteger(n) && n >= 1 && n <= 32) ? ['m' + n, i + 2] : null; }
+    if(a === 'l') return ['l', i + 1];                                   // 로고 LED: 화면에 없어서 무시
+    const r = Number(tok[i]), c = Number(tok[i + 1]);
+    return (Number.isInteger(r) && Number.isInteger(c) && r >= 1 && r <= 8 && c >= 1 && c <= 8) ? [gk(r, c), i + 2] : null;
+  };
+  text.split(/\r?\n/).forEach((line, idx) => {
+    line = line.replace(/\/\/.*$/, '').trim();
+    if(!line) return;
+    const tok = line.split(/\s+/), op = tok[0].toLowerCase();
+    if(op === 'o' || op === 'on'){
+      const p = posOf(tok, 1); if(!p){ bad.push(idx + 1); return; }
+      let [key, i] = p, vel = null, hex = null, ok = true;
+      while(i < tok.length){
+        const w = tok[i].toLowerCase();
+        if((w === 'a' || w === 'auto') && i + 1 < tok.length){ vel = Number(tok[i + 1]); i += 2; }
+        else if(/^#?[0-9a-f]{6}$/.test(w)){ hex = w.replace('#', ''); i++; }
+        else { ok = false; break; }
+      }
+      const v = vel != null ? vel : hex != null ? nearestColor(hex) : NaN;
+      if(!ok || !Number.isInteger(v) || v < 0 || v > 127){ bad.push(idx + 1); return; }
+      if(key === 'l') return;
+      if(v === 0) delete st[key]; else st[key] = v;
+      dirty = true;
+    } else if(op === 'f' || op === 'off'){
+      const p = posOf(tok, 1); if(!p || p[1] !== tok.length){ bad.push(idx + 1); return; }
+      if(p[0] === 'l') return;
+      delete st[p[0]]; dirty = true;
+    } else if(op === 'd' || op === 'delay'){
+      const ms = Math.round(Number(tok[1]));
+      if(tok.length !== 2 || !(ms >= 0)){ bad.push(idx + 1); return; }
+      if(ms === 0) return;
+      if(!dirty && raw.length) raw[raw.length - 1].ms += ms;              // 바뀐 게 없으면 앞 프레임을 길게
+      else { raw.push({cells: {...st}, ms}); dirty = false; }
+    } else bad.push(idx + 1);
+  });
+  const finalOn = Object.keys(st).length > 0;
+  if(dirty && finalOn) raw.push({cells: {...st}, ms: null});             // 끝에 기다리기 없이 켜진 채로 끝남
+  const frames = [];
+  for(const f of raw){
+    if(f.ms == null){ frames.push({cells: f.cells, len: '1/8'}); continue; }
+    let ms = f.ms;
+    while(ms > 60000){ frames.push({cells: {...f.cells}, len: 60000}); ms -= 60000; }
+    frames.push({cells: f.cells, len: msToLen(ms, bpm)});
+  }
+  return {frames, endOff: !finalOn, bad};
+}
+function skippedPart(bad){
+  if(!bad.length) return null;
+  return ['codeSkipped', {n: bad.length, lines: bad.slice(0, 5).join(', ') + (bad.length > 5 ? ', …' : '')}];
+}
+// 읽은 결과를 프로젝트에 넣음 (Ctrl+Z로 되돌릴 수 있음)
+function applyParsed(res, fromFile){
+  if(U.playing) stopPlay();
+  beginEdit();
+  P.frames = res.frames;
+  P.cur = fromFile ? 0 : Math.min(P.cur, P.frames.length - 1);
+  P.endOff = res.endOff; $('chkEndOff').checked = P.endOff;
+  if(fromFile){ P.parent = null; P.parentTitle = null; }
+  CODE.dirty = false;
+  changed();
+}
+function applyCodeText(){
+  const res = parseKeyLED($('code').value, P.bpm);
+  if(!res.frames.length){ setCodeMsg('bad', [['codeNone'], skippedPart(res.bad)].filter(Boolean)); return; }
+  applyParsed(res, false);
+  setCodeMsg(res.bad.length ? 'warn' : 'ok', [['codeApplied', {n: res.frames.length}], skippedPart(res.bad)].filter(Boolean));
+}
+async function loadCodeFile(file){
+  if(!file) return;
+  let text;
+  try{ text = await file.text(); }
+  catch(_){ setCodeMsg('bad', [['codeReadFail']]); return; }
+  const res = parseKeyLED(text, P.bpm);
+  if(!res.frames.length){ setCodeMsg('bad', [['codeNone'], skippedPart(res.bad)].filter(Boolean)); return; }
+  const has = P.frames.some(f => Object.keys(f.cells).length);
+  if(has && !confirm(t('confirmReplace'))) return;
+  // 파일 이름이 "체인 줄 칸 반복" 꼴이면 넣을 패드도 맞춰 줌 (예: "1 3 5 1")
+  const m = file.name.match(/^\s*(\d+)\s+(\d+)\s+(\d+)(?:\s+(\d+))?/);
+  if(m && +m[1] >= 1 && +m[1] <= 8 && +m[2] >= 1 && +m[2] <= 8 && +m[3] >= 1 && +m[3] <= 8){
+    P.target.c = +m[1]; P.target.x = +m[2]; P.target.y = +m[3];
+    const l = +(m[4] || 1); P.target.l = (l >= 1 && l <= 99) ? l : 1;
+    $('tgC').value = P.target.c; $('tgX').value = P.target.x; $('tgY').value = P.target.y; $('tgL').value = P.target.l;
+  }
+  applyParsed(res, true);
+  setCodeMsg(res.bad.length ? 'warn' : 'ok', [['codeLoaded', {f: file.name, n: res.frames.length}], skippedPart(res.bad)].filter(Boolean));
+}
+$('code').addEventListener('input', () => { CODE.dirty = true; CODE.msg = null; renderCodeMsg(); });
+$('code').addEventListener('keydown', e => {
+  if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); applyCodeText(); }
+});
+$('btnCodeApply').onclick = applyCodeText;
+$('btnCodeDiscard').onclick = () => { CODE.dirty = false; CODE.msg = null; updateCode(); };
+$('btnCodeClear').onclick = () => {
+  const ta = $('code'); ta.value = ''; ta.focus();
+  CODE.dirty = true; CODE.msg = null; renderCodeMsg();
+};
+$('btnCodeLoad').onclick = () => $('codeFile').click();
+$('codeFile').onchange = e => { loadCodeFile(e.target.files[0]); e.target.value = ''; };
+// 파일을 코드 칸에 끌어다 놓아도 불러옴
+$('code').addEventListener('dragover', e => { if([...e.dataTransfer.types].includes('Files')){ e.preventDefault(); $('code').classList.add('drop'); } });
+$('code').addEventListener('dragleave', () => $('code').classList.remove('drop'));
+$('code').addEventListener('drop', e => {
+  $('code').classList.remove('drop');
+  if(!e.dataTransfer.files.length) return;
+  e.preventDefault(); loadCodeFile(e.dataTransfer.files[0]);
+});
 
 function buildTarget(){
   for(const id of ['tgC', 'tgX', 'tgY']){
