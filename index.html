@@ -340,8 +340,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
     <label><span data-i="fDesc"></span><textarea id="fDesc" maxlength="500"></textarea></label>
     <div><div class="mut small" data-i="fTags"></div><div class="chips" id="fTags" style="margin:6px 0 0"></div></div>
     <label><span data-i="fNick"></span><input type="text" id="fNick" maxlength="30"></label>
-    <label><span data-i="fPw"></span><input type="password" id="fPw" maxlength="50" autocomplete="new-password"></label>
-    <label><span data-i="fPw2"></span><input type="password" id="fPw2" maxlength="50" autocomplete="new-password"></label>
+    <label><span data-i="fPw"></span><input type="text" id="fPw" maxlength="50" autocomplete="off" spellcheck="false"></label>
     <label class="chk"><input type="checkbox" id="fOwn"> <span data-i="fOwn"></span></label>
     <div id="upMsg"></div>
     <div class="dlgbtns"><button type="button" id="upCancel" data-i="cancel"></button><button type="button" id="upSend" class="primary" data-i="upSend"></button></div>
@@ -353,7 +352,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <div class="form">
     <h3 style="margin:0" data-i="delPwTitle"></h3>
     <div class="mut small" data-i="delPwHelp"></div>
-    <label><span data-i="adPw"></span><input type="password" id="pwDelInput" maxlength="50" autocomplete="current-password"></label>
+    <label><span data-i="adPw"></span><input type="text" id="pwDelInput" maxlength="50" autocomplete="off" spellcheck="false"></label>
     <div id="pwDelMsg" class="small"></div>
     <div class="dlgbtns"><button type="button" id="pwDelCancel" data-i="cancel"></button><button type="button" id="pwDelSend" class="primary" data-i="del"></button></div>
   </div>
@@ -488,8 +487,8 @@ const I18N = {
   rateLimit: 'You reached the limit of 20 uploads per hour. Please try again later.', tooBig: 'This LED is too large to upload (too many frames).',
   tag_all: 'All', tag_ripple: 'Ripple', tag_rain: 'Rain', tag_explosion: 'Explosion', tag_sweep: 'Sweep', tag_text: 'Text', tag_shape: 'Shape', tag_other: 'Other',
   liveNote: 'No account needed: browse, download, upload and like right away. To delete an LED you uploaded from another browser or device, open its Details and use 🔑 Delete with password.', upNote: 'No sign-in needed. In this browser you can delete it with one click; anywhere else, use the delete password below.',
-  fPw: 'Delete password (4+ characters) — needed to delete this LED from another browser or device', fPw2: 'Delete password again',
-  needPw: 'Please set a delete password of at least 4 characters.', pwMismatch: 'The two delete passwords do not match.', pwSaveFail: 'The LED was uploaded, but the delete password could not be saved, so it can only be deleted from this browser.',
+  fPw: 'Delete password (4+ characters) — needed to delete this LED from another browser or device',
+  needPw: 'Please set a delete password of at least 4 characters.', pwSaveFail: 'The LED was uploaded, but the delete password could not be saved, so it can only be deleted from this browser.',
   delByPw: '🔑 Delete with password', delPwTitle: 'Delete with password', delPwHelp: 'Enter the delete password you set when you uploaded this LED.',
   delPwWrong: 'Wrong password.', delPwNone: 'This LED has no delete password. It can only be deleted from the browser that uploaded it, or by the developer.', delPwLocked: 'Too many wrong tries. Please try again in an hour.', deleted: 'Deleted.', anonFail: 'Could not connect to the sharing server:', dev: 'Developer', devMode: 'Developer mode', reportsBtn: 'Reports', hide: 'Hide', unhide: 'Unhide', hiddenTag: 'hidden', noReports: 'No reports.', dismiss: 'Dismiss report', adminTitle: 'Developer sign-in', adEmail: 'Email', adPw: 'Password', adLogin: 'Sign in', adminFail: 'Wrong email or password.', notAdmin: 'This account is not registered as a developer.', reservedName: 'That nickname is reserved (developer, admin, LitPad…). Please choose another.',
   byline: 'by LitPad · sample', cardInfo: '{n} frames · {s}s', openCreate: 'Open in Create', like: 'Like', dl: 'Download keyLED file',
@@ -563,8 +562,8 @@ const I18N = {
   rateLimit: '1시간에 올릴 수 있는 개수(20개)를 넘었어요. 잠시 후 다시 해 주세요.', tooBig: 'LED가 너무 커서 올릴 수 없어요 (프레임이 너무 많아요).',
   tag_all: '전체', tag_ripple: '물결', tag_rain: '비', tag_explosion: '폭발', tag_sweep: '쓸기', tag_text: '글자', tag_shape: '모양', tag_other: '기타',
   liveNote: '가입이나 로그인 없이 바로 구경하고, 내려받고, 올리고, 좋아요를 누를 수 있어요. 내가 올린 LED를 다른 브라우저나 기기에서 지우려면 LED의 [자세히]에서 🔑 비밀번호로 삭제를 누르세요.', upNote: '로그인은 필요 없어요. 이 브라우저에서는 바로 지울 수 있고, 다른 곳에서는 아래 삭제 비밀번호로 지울 수 있어요.',
-  fPw: '삭제 비밀번호 (4글자 이상) — 다른 브라우저나 기기에서 이 LED를 지울 때 필요해요', fPw2: '삭제 비밀번호 한 번 더',
-  needPw: '삭제 비밀번호를 4글자 이상으로 정해 주세요.', pwMismatch: '두 삭제 비밀번호가 서로 달라요.', pwSaveFail: 'LED는 올라갔지만 삭제 비밀번호를 저장하지 못했어요. 이 LED는 이 브라우저에서만 지울 수 있어요.',
+  fPw: '삭제 비밀번호 (4글자 이상) — 다른 브라우저나 기기에서 이 LED를 지울 때 필요해요',
+  needPw: '삭제 비밀번호를 4글자 이상으로 정해 주세요.', pwSaveFail: 'LED는 올라갔지만 삭제 비밀번호를 저장하지 못했어요. 이 LED는 이 브라우저에서만 지울 수 있어요.',
   delByPw: '🔑 비밀번호로 삭제', delPwTitle: '비밀번호로 삭제', delPwHelp: '이 LED를 올릴 때 정한 삭제 비밀번호를 입력하세요.',
   delPwWrong: '비밀번호가 맞지 않아요.', delPwNone: '삭제 비밀번호가 없는 LED예요. 올린 브라우저나 개발자만 지울 수 있어요.', delPwLocked: '너무 많이 틀렸어요. 1시간 뒤에 다시 해 주세요.', deleted: '삭제했어요.', anonFail: '공유 서버에 연결하지 못했어요:', dev: '개발자', devMode: '개발자 모드', reportsBtn: '신고 목록', hide: '숨기기', unhide: '다시 보이기', hiddenTag: '숨김', noReports: '신고가 없어요.', dismiss: '신고 지우기', adminTitle: '개발자 로그인', adEmail: '이메일', adPw: '비밀번호', adLogin: '로그인', adminFail: '이메일이나 비밀번호가 맞지 않아요.', notAdmin: '개발자로 등록된 계정이 아니에요.', reservedName: '그 닉네임은 쓸 수 없어요 (개발자, 운영자, 관리자, LitPad 등). 다른 닉네임을 정해 주세요.',
   byline: 'LitPad · 샘플', cardInfo: '프레임 {n}개 · {s}초', openCreate: '만들기에서 열기', like: '좋아요', dl: 'keyLED 파일 받기',
@@ -2283,7 +2282,6 @@ async function sendUpload(){
   if(!nick){ upMsg(t('needNick'), 'bad'); return; }
   const pw = $('fPw').value;
   if(pw.length < 4){ upMsg(t('needPw'), 'bad'); return; }
-  if(pw !== $('fPw2').value){ upMsg(t('pwMismatch'), 'bad'); return; }
   if(!$('fOwn').checked){ upMsg(t('needOwn'), 'bad'); return; }
   const data = {v: 1, frames: P.frames};
   if(P.frames.length > 2000 || JSON.stringify(data).length > 290000){ upMsg(t('tooBig'), 'bad'); return; }
@@ -2307,7 +2305,7 @@ async function sendUpload(){
     const pr = await SB.rpc('set_led_password', {led: res.data.id, pw});
     $('upDlg').close();
     $('fTitle').value = ''; $('fDesc').value = ''; $('fOwn').checked = false; UP_TAGS.clear();
-    $('fPw').value = ''; $('fPw2').value = '';
+    $('fPw').value = '';
     if(pr.error) alert(t('pwSaveFail') + '\n(' + (pr.error.message || '') + ')');
     location.hash = '#led/' + res.data.id;
   } finally { $('upSend').disabled = false; }
